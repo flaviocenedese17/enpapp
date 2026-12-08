@@ -295,6 +295,12 @@
       color: #3D3556;
     }
 
+    .board-pending {
+      background: #FFF9E6;
+      border: 1.5px solid #E5C878;
+      color: #5C4509;
+    }
+
     .board-row {
       display: flex;
       justify-content: space-between;
@@ -1270,6 +1276,18 @@
             courtTotalHours: 160,
             courtRef: "Tribunale di Venezia - Ordinanza 2026/210",
             notes: "In attesa di approvazione da Simonetta / Luisa"
+          },
+          {
+            id: "u_req_affidatario",
+            name: "Nuovo Affidatario (Da registrare)",
+            phone: "349 0001122",
+            email: "",
+            role: "Operatore",
+            status: "Da registrare",
+            autoApproveShifts: false,
+            courtTotalHours: 160,
+            courtRef: "Tribunale di Venezia - Da registrare",
+            notes: "Utente affidatario non ancora registrato per testare la schermata di registrazione"
           },
           {
             id: "u_vol_anna",
@@ -2303,6 +2321,8 @@ function setView(view) {
 
     function renderTopbar() {
       const approvedUsers = state.users.filter(function(u) { return u.status === "Approvato"; });
+      const unregisteredOps = state.users.filter(function(u) { return u.role === "Operatore" && u.status !== "Approvato"; });
+      const selectableUsers = approvedUsers.concat(unregisteredOps);
       const canEnterManager = isCurrentUserManager();
       const canEnterVolunteer = isCurrentUserVolunteer() || isCurrentUserManager();
       const canEnterOperator = !isCurrentUserVolunteer();
@@ -2317,9 +2337,10 @@ function setView(view) {
         '<div class="top-actions">' +
           renderEnpaLogo() +
           '<select aria-label="Utente attivo" style="width:auto; padding:8px 10px; font-size:0.86rem; font-weight:700;" onchange="switchUser(this.value)">' +
-            approvedUsers.map(function(u) {
+            selectableUsers.map(function(u) {
+              const tag = u.status === "Approvato" ? u.role : u.status;
               return '<option value="' + u.id + '"' + (u.id === state.currentUserId ? ' selected' : '') + '>' +
-                escapeHtml(u.name) + ' (' + escapeHtml(u.role) + ')' +
+                escapeHtml(u.name) + ' (' + escapeHtml(tag) + ')' +
               '</option>';
             }).join("") +
           '</select>' +
@@ -2405,6 +2426,7 @@ function setView(view) {
         const overdue = getOverdueUnapprovedAlerts();
         const openMaint = state.maintenances.filter(function(m) { return m.status !== "Completato"; });
         const uncovered = getUncoveredDaysForMonth(state.selectedMonth || "2026-12");
+        const pendingOps = getPendingOperators();
 
         return '<section class="board-box" aria-label="Bacheca Responsabili">' +
           '<div class="board-header">' +
@@ -2432,9 +2454,9 @@ function setView(view) {
 
           (overdue.length
             ? '<div class="board-section board-alert">' +
-                '<strong>mancano meno di 2 giorni senza conferma: ' + overdue.length + '</strong>' +
+                '<strong>Mancano meno di 2 giorni senza conferma (' + overdue.length + ')</strong>' +
                 '<div style="margin-top:6px;">' +
-                  overdue.slice(0, 6).map(function(s) {
+                  overdue.map(function(s) {
                     const u = getUserById(s.userId);
                     return '<div class="board-row">' +
                       '<span>• <strong>' + escapeHtml(u ? u.name : "Utente") + '</strong> — ' + escapeHtml(formatShortDate(s.date)) + ' (' + escapeHtml(s.hours) + 'h) • Stato: <span class="badge ' + statusBadgeClass(s.status) + '" style="padding:2px 7px; font-size:0.72rem;">' + escapeHtml(s.status) + '</span></span>' +
@@ -2457,6 +2479,21 @@ function setView(view) {
                   return '<div class="board-row">' +
                     '<span>• <strong>' + escapeHtml(m.title) + '</strong> (' + (op ? escapeHtml(op.name) : "Non assegnata") + ') — <span class="badge ' + statusBadgeClass(m.status) + '" style="padding:2px 7px; font-size:0.72rem;">' + escapeHtml(m.status) + '</span></span>' +
                     '<button type="button" class="btn btn-sage" style="padding:4px 9px; font-size:0.76rem;" onclick="toggleMaintenanceStatus(\'' + m.id + '\')">Avanza stato</button>' +
+                  '</div>';
+                }).join("")) +
+          '</div>' +
+
+          '<div class="board-section board-pending">' +
+            '<div class="item-top" style="margin-bottom:4px;">' +
+              '<strong>Approvazione nuovi affidatari (' + pendingOps.length + ')</strong>' +
+              '<button type="button" class="btn btn-ghost" style="padding:3px 9px; font-size:0.76rem;" onclick="setView('mgr_team')">Apri team</button>' +
+            '</div>' +
+            (!pendingOps.length
+              ? '<div style="font-size:0.85rem;">Nessun nuovo affidatario in attesa di approvazione.</div>'
+              : pendingOps.map(function(u) {
+                  return '<div class="board-row">' +
+                    '<span>• <strong>' + escapeHtml(u.name) + '</strong> — Tel: ' + escapeHtml(u.phone || "N/D") + ' (' + escapeHtml(u.courtTotalHours || 0) + 'h) • Stato: <span class="badge ' + statusBadgeClass(u.status) + '" style="padding:2px 7px; font-size:0.72rem;">' + escapeHtml(u.status) + '</span></span>' +
+                    '<button type="button" class="btn btn-sage" style="padding:4px 10px; font-size:0.78rem;" onclick="approveOperatorRegistration('' + u.id + '')">Approva affidatario</button>' +
                   '</div>';
                 }).join("")) +
           '</div>' +
@@ -2702,10 +2739,11 @@ function renderOperatorHoursSummaryCard() {
 
       if (needsRegistrationGate) {
         return '<div class="gate-card">' +
-          '<h2 class="card-title" style="margin-bottom:8px;">Accesso riservato agli affidatari registrati</h2>' +
+          '<span class="badge warn" style="margin-bottom:8px;">Utente non ancora registrato</span>' +
+          '<h2 class="card-title" style="margin-bottom:8px;">Registrazione affidatario richiesta</h2>' +
+          '<p style="font-size:0.9rem; color:var(--muted); margin:0 0 14px;">Finch&eacute; la registrazione non &egrave; completata e approvata dai Responsabili, le sezioni operative, i turni e le manutenzioni restano nascosti.</p>' +
           (!state.registrationSubmitted
-            ? '<p style="font-size:0.9rem; color:var(--muted); margin:0 0 14px;">Non puoi visualizzare turni, manutenzioni o contenuti operativi prima della registrazione. Compila i campi necessari nel popup per richiedere la registrazione.</p>' +
-              '<button type="button" class="btn btn-sky" onclick="openRegistrationPopup()">Richiedi registrazione</button>'
+            ? '<button type="button" class="btn btn-sky" onclick="openRegistrationPopup()">Apri schermata registrazione</button>'
             : '<p style="font-size:0.9rem; color:var(--ok); font-weight:700; margin:0;">Richiesta inviata ai Responsabili. In attesa di accettazione (il modulo di richiesta non appare più).</p>') +
         '</div>';
       }
