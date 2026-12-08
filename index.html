@@ -3779,18 +3779,18 @@ function renderOperatorHoursSummaryCard() {
             '<div>' +
               '<label for="mWorkMedia">Foto o video lavoro (carica o scatta)</label>' +
               '<input id="mWorkMedia" type="file" accept="image/*,video/*" multiple />' +
-              '<input id="mWorkCameraInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleDirectCameraFile('', 'work', this)" />' +
+              '<input id="mWorkCameraInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleDirectCameraFile(\'\', \'work\', this)" />' +
               '<div class="row-actions" style="margin-top:6px;">' +
-                '<button type="button" class="btn btn-ghost" style="padding:6px 10px; font-size:0.8rem;" onclick="openMaintenanceCamera('', 'work')">📷 Scatta foto lavoro</button>' +
+                '<button type="button" class="btn btn-ghost" style="padding:6px 10px; font-size:0.8rem;" onclick="openMaintenanceCamera(\'\', \'work\')">📷 Scatta foto lavoro</button>' +
               '</div>' +
               (pendingDraftWorkMedia.length ? ('<div style="font-size:0.78rem; color:var(--ok); margin-top:4px; font-weight:700;">Foto lavoro scattate pronte: ' + pendingDraftWorkMedia.length + '</div>') : '') +
             '</div>' +
             '<div>' +
               '<label for="mExpenseMedia">Foto scontrino spesa (carica o scatta)</label>' +
               '<input id="mExpenseMedia" type="file" accept="image/*" multiple />' +
-              '<input id="mExpenseCameraInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleDirectCameraFile('', 'expense', this)" />' +
+              '<input id="mExpenseCameraInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleDirectCameraFile(\'\', \'expense\', this)" />' +
               '<div class="row-actions" style="margin-top:6px;">' +
-                '<button type="button" class="btn btn-ghost" style="padding:6px 10px; font-size:0.8rem;" onclick="openMaintenanceCamera('', 'expense')">📷 Scatta foto scontrino</button>' +
+                '<button type="button" class="btn btn-ghost" style="padding:6px 10px; font-size:0.8rem;" onclick="openMaintenanceCamera(\'\', \'expense\')">📷 Scatta foto scontrino</button>' +
               '</div>' +
               (pendingDraftExpenseMedia.length ? ('<div style="font-size:0.78rem; color:var(--ok); margin-top:4px; font-weight:700;">Foto scontrino scattate pronte: ' + pendingDraftExpenseMedia.length + '</div>') : '') +
             '</div>' +
