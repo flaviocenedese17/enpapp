@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>App Giro &amp; Gestione Rifugio</title>
+  <style>
+    :root {
+      --bg: #F6F4EF;
+      --surface: #FFFFFF;
+      --surface-soft: #EEF3F0;
+      --surface-warm: #FBF4EB;
+      --surface-alert: #FDF1EE;
+      --ink: #223038;
+      --muted: #5C6D75;
+      --line: #DCE3E0;
+      --sage: #4E7A69;
+      --sage-dark: #3B5F51;
+      --sky: #5A88A6;
+      --sky-dark: #426982;
+      --terra: #C27B5A;
+      --terra-dark: #9E5E40;
+      --ok: #3D7A5E;
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 2px 0 0;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-home {
+      background: var(--surface-soft);
+      color: var(--sage-dark);
+      border-color: var(--line);
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+
+    .btn-sage {
+      background: var(--sage);
+      color: #FFFFFF;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+    }
+
+    .btn-sage:hover {
+      background: var(--sage-dark);
+    }
+
+    .btn-sky {
+      background: var(--sky);
+      color: #FFFFFF;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+    }
+
+    .btn-sky:hover {
+      background: var(--sky-dark);
+    }
+
+    .btn-terra {
+      background: var(--terra);
+      color: #FFFFFF;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+    }
+
+    .btn-terra:hover {
+      background: var(--terra-dark);
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--line);
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+
+    .big-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .big-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: 2px solid var(--line);
+      border-radius: 22px;
+      padding: 22px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .big-btn.maint {
+      border-color: #BDD0C7;
+      background: linear-gradient(135deg, #FFFFFF 0%, #F2F7F4 100%);
+    }
+
+    .big-btn.shifts {
+      border-color: #BFD3E0;
+      background: linear-gradient(135deg, #FFFFFF 0%, #F1F6FA 100%);
+    }
+
+    .big-btn.rules {
+      border-color: #DFC7BA;
+      background: linear-gradient(135deg, #FFFFFF 0%, #FAF3EE 100%);
+    }
+
+    .big-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      font-size: 1.8rem;
+      flex-shrink: 0;
+    }
+
+    .maint .big-icon {
+      background: var(--sage);
+      color: #FFFFFF;
+    }
+
+    .shifts .big-icon {
+      background: var(--sky);
+      color: #FFFFFF;
+    }
+
+    .rules .big-icon {
+      background: var(--terra);
+      color: #FFFFFF;
+    }
+
+    .big-label {
+      font-size: 1.35rem;
+      font-weight: 800;
+      display: block;
+      color: var(--ink);
+    }
+
+    .big-hint {
+      font-size: 0.92rem;
+      color: var(--muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0 0 10px;
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+
+    .subtabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .subtab {
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 8px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .subtab.active {
+      background: var(--sage);
+      color: #FFFFFF;
+      border-color: var(--sage);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 1rem;
+      color: var(--ink);
+      background: #FFFFFF;
+    }
+
+    textarea {
+      min-height: 70px;
+      resize: vertical;
+    }
+
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .item-box {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: #FCFBF8;
+    }
+
+    .item-box.done {
+      background: var(--surface-soft);
+      opacity: 0.85;
+    }
+
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      background: var(--surface-soft);
+      color: var(--sage-dark);
+    }
+
+    .badge.warn {
+      background: var(--surface-alert);
+      color: var(--terra-dark);
+    }
+
+    .badge.ok {
+      background: #E3F1EA;
+      color: var(--ok);
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .map-wrap {
+      background: #E8EFE9;
+      border: 1.5px solid #C5D4CA;
+      border-radius: 16px;
+      padding: 10px;
+      overflow: hidden;
+    }
+
+    svg.route-map {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+    }
+
+    .stop-node {
+      cursor: pointer;
+    }
+
+    .stop-detail {
+      margin-top: 12px;
+      background: var(--surface-warm);
+      border: 1.5px solid #E5D3C3;
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .no-wet-banner {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-alert);
+      color: var(--terra-dark);
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #FFFFFF;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .check-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin: 2px 0 0;
+      flex-shrink: 0;
+      accent-color: var(--sage);
+    }
+
+    .contacts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .contact-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #FCFBF8;
+    }
+
+    .call-link {
+      text-decoration: none;
+      background: var(--sage);
+      color: #FFFFFF;
+      font-weight: 800;
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (min-width: 640px) {
+      .form-grid.two {
+        grid-template-columns: 1fr 1fr;
+      }
+      .contacts-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app"></div>
+
+  <script>
+    const STORAGE_KEY = "giro_rifugio_app_v1";
+
+    const STOPS = [
+      {
+        id: "1",
+        code: "1°",
+        name: "Torretta Filippo",
+        area: "Giro Esterno",
+        noWet: false,
+        x: 695,
+        y: 355,
+        tasks: "1 vasetto completo di patè o bocconcini + 1 bustina. Integrare crocchette e cambiare l'acqua controllando insetti o crocchette vecchie/sporche."
+      },
+      {
+        id: "2",
+        code: "2°",
+        name: "Polveriera",
+        area: "Giro Esterno",
+        noWet: true,
+        x: 545,
+        y: 125,
+        tasks: "Integrare crocchette e cambiare l'acqua controllando insetti o crocchette vecchie/sporche. NO UMIDO."
+      },
+      {
+        id: "3",
+        code: "3°",
+        name: "Torretta Scout",
+        area: "Giro Esterno",
+        noWet: false,
+        x: 410,
+        y: 230,
+        tasks: "1 vasetto completo di patè o bocconcini + 1 bustina. Integrare crocchette e cambiare l'acqua controllando insetti o crocchette vecchie/sporche."
+      },
+      {
+        id: "4",
+        code: "4°",
+        name: "Rifugio vecchio",
+        area: "Giro Esterno",
+        noWet: false,
+        x: 315,
+        y: 175,
+        tasks: "1 vasetto completo di patè o bocconcini + 1 bustina. Integrare crocchette e cambiare l'acqua controllando insetti o crocchette vecchie/sporche."
+      },
+      {
+        id: "5",
+        code: "5°",
+        name: "Museo 1",
+        area: "Giro Esterno",
+        noWet: false,
+        x: 375,
+        y: 395,
+        tasks: "1 vasetto completo di patè o bocconcini + 1 bustina. Integrare crocchette e cambiare l'acqua controllando insetti o crocchette vecchie/sporche."
+      },
+      {
+        id: "6",
+        code: "6°",
+        name: "Museo 2",
+        area: "Giro Esterno",
+        noWet: false,
+        x: 280,
+        y: 295,
+        tasks: "1 vasetto completo di patè o bocconcini + 1 bustina. Integrare crocchette e cambiare l'acqua controllando insetti o crocchette vecchie/sporche."
+      },
+      {
+        id: "7",
+        code: "7°",
+        name: "Enel bassa",
+        area: "Giro Esterno",
+        noWet: false,
+        x: 255,
+        y: 205,
+        tasks: "1 vasetto completo di patè o bocconcini + 1 bustina. Integrare crocchette e cambiare l'acqua controllando insetti o crocchette vecchie/sporche."
+      },
+      {
+        id: "8",
+        code: "8°",
+        name: "Enel alta collinetta",
+        area: "Giro Esterno",
+        noWet: true,
+        x: 215,
+        y: 185,
+        tasks: "Integrare crocchette e cambiare l'acqua controllando insetti o crocchette vecchie/sporche. NO UMIDO."
+      },
+      {
+        id: "9",
+        code: "9°",
+        name: "Parcheggio",
+        area: "Giro Esterno",
+        noWet: false,
+        x: 65,
+        y: 245,
+        tasks: "1 vasetto completo di patè o bocconcini + 1 bustina. Integrare crocchette e cambiare l'acqua controllando insetti o crocchette vecchie/sporche."
+      },
+      {
+        id: "RIFUGIO",
+        code: "Rifugio",
+        name: "Rifugio / Partenza & Arrivo",
+        area: "Base & Giro Interno",
+        noWet: false,
+        x: 355,
+        y: 65,
+        tasks: "Partenza e rientro carrello + Giro Interno: Postazioni 1-2 (Rifugio secondario), Postazioni 3-6 (Rifugio primario: Postazione 4 solo cambio acqua, altre raccolta umido, crocchette e acqua) + 4 bacinelle esterne fuori dalle porte."
+      }
+    ];
+
+    const CART_ITEMS = [
+      "Due taniche di acqua",
+      "Secchio di crocchette",
+      "9 ciotole per crocchette",
+      "Quotidiani",
+      "Scopino",
+      "Ceste per il cibo",
+      "Vaschette caricate in ordine inverso dalla 9 alla 1"
+    ];
+
+    const INTERNAL_AND_CLEANING = [
+      "Giro Interno — Postazione 1 (Rifugio secondario): raccolta vaschette umido, svuotare resti, crocchette e acqua.",
+      "Giro Interno — Postazione 2 (Rifugio secondario): raccolta vaschette umido, svuotare resti, crocchette e acqua.",
+      "Giro Interno — Postazione 3 (Rifugio primario): raccolta vaschette umido, svuotare resti, crocchette e acqua.",
+      "Giro Interno — Postazione 4 (Rifugio primario): sostituire l'acqua.",
+      "Giro Interno — Postazione 5 (Rifugio primario): raccolta vaschette umido, svuotare resti, crocchette e acqua.",
+      "Giro Interno — Postazione 6 (Rifugio primario): raccolta vaschette umido, svuotare resti, crocchette e acqua.",
+      "Punto aggiuntivo: sostituire l'acqua delle 4 bacinelle esterne fuori dalle porte dei due rifugi.",
+      "Pulizie finali: lavare vaschette nel lavandino e riporre asciutte; lavare lettiere nel lavandino esterno.",
+      "Rifiuti: dividere secco, umido, carta e lattine per entrambi i rifugi, raccogliere sacchi lettiere e portare tutto alla zona rifiuti in parcheggio.",
+      "Rientro: svuotare carrello e taniche acqua e riposizionare tutto al proprio posto."
+    ];
+
+    const TEN_RULES = [
+      "1. Preparazione cibo: se in bocconcini, sminuzzare (schiacciare) e mescolare bene prima di servire.",
+      "2. Procedure di rientro: svuotare carrello e taniche acqua e riporre tutto al proprio posto.",
+      "3. Sostituzione quotidiani: sostituire sempre i quotidiani.",
+      "4. Ricambio acqua: cambiare sempre l'acqua in tutte le postazioni.",
+      "5. Controllo cucce: verificare coperte pulite e sistemate.",
+      "6. Pulizia: rimuovere ragnatele e pulire il pavimento da foglie o altro.",
+      "7. Ciotole crocchette: cambiare le ciotole delle crocchette.",
+      "8. Raccolta piattini: raccogliere eventuali piattini lasciati in giro.",
+      "9. Smaltimento rifiuti: al rientro dalla postazione 9 (parcheggio), smaltire negli appositi contenitori.",
+      "10. Gestione cancello recinto: chiudere sempre velocemente per evitare fughe e assicurarsi che sia chiuso a chiave a fine servizio."
+    ];
+
+    const CONTACTS = [
+      { name: "Luisa", phone: "339 4588776" },
+      { name: "Simonetta", phone: "333 8148692" },
+      { name: "Sabrina", phone: "338 662 8080" }
+    ];
+
+    function defaultState() {
+      return {
+        view: "home",
+        rulesTab: "map",
+        selectedStop: "9",
+        checkedItems: {},
+        maintenances: [
+          {
+            id: "m1",
+            title: "Riparazione rete recinto esterno",
+            priority: "Alta",
+            materials: "Rete zincata, fascette, pinza",
+            status: "Aperta",
+            note: "Controllare tratto vicino all'ingresso"
+          },
+          {
+            id: "m2",
+            title: "Sistemazione tettoia cucce",
+            priority: "Media",
+            materials: "Pannelli, viti, guaina",
+            status: "In corso",
+            note: ""
+          }
+        ],
+        shifts: [
+          {
+            id: "s1",
+            date: "2026-12-08",
+            slot: "Mattina — Giro Cibo",
+            person: "Turno assegnato",
+            approvedBySimonetta: true,
+            changeRequest: ""
+          },
+          {
+            id: "s2",
+            date: "2026-12-09",
+            slot: "Mattina — Giro Cibo",
+            person: "Turno assegnato",
+            approvedBySimonetta: false,
+            changeRequest: ""
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        return { ...defaultState(), ...parsed };
+      } catch (_) {
+        return defaultState();
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    function setView(view) {
+      state.view = view;
+      saveState();
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function setRulesTab(tab) {
+      state.rulesTab = tab;
+      saveState();
+      render();
+    }
+
+    function selectStop(id) {
+      state.selectedStop = id;
+      saveState();
+      render();
+    }
+
+    function toggleCheck(key) {
+      state.checkedItems[key] = !state.checkedItems[key];
+      saveState();
+      render();
+    }
+
+    function addMaintenance(e) {
+      e.preventDefault();
+      const title = document.getElementById("mTitle").value.trim();
+      const priority = document.getElementById("mPriority").value;
+      const materials = document.getElementById("mMaterials").value.trim();
+      const note = document.getElementById("mNote").value.trim();
+      if (!title) return;
+
+      state.maintenances.unshift({
+        id: "m_" + Date.now(),
+        title,
+        priority,
+        materials: materials || "Da definire",
+        status: "Aperta",
+        note
+      });
+      saveState();
+      render();
+    }
+
+    function toggleMaintenanceStatus(id) {
+      state.maintenances = state.maintenances.map(m => {
+        if (m.id !== id) return m;
+        const next = m.status === "Aperta" ? "In corso" : m.status === "In corso" ? "Fatto" : "Aperta";
+        return { ...m, status: next };
+      });
+      saveState();
+      render();
+    }
+
+    function deleteMaintenance(id) {
+      state.maintenances = state.maintenances.filter(m => m.id !== id);
+      saveState();
+      render();
+    }
+
+    function addShift(e) {
+      e.preventDefault();
+      const date = document.getElementById("sDate").value;
+      const slot = document.getElementById("sSlot").value.trim();
+      const person = document.getElementById("sPerson").value.trim();
+      if (!date || !slot) return;
+
+      state.shifts.unshift({
+        id: "s_" + Date.now(),
+        date,
+        slot,
+        person: person || "Da assegnare",
+        approvedBySimonetta: false,
+        changeRequest: ""
+      });
+      saveState();
+      render();
+    }
+
+    function toggleSimonettaSign(id) {
+      state.shifts = state.shifts.map(s =>
+        s.id === id ? { ...s, approvedBySimonetta: !s.approvedBySimonetta } : s
+      );
+      saveState();
+      render();
+    }
+
+    function saveChangeRequest(id) {
+      const input = document.getElementById("req_" + id);
+      if (!input) return;
+      state.shifts = state.shifts.map(s =>
+        s.id === id ? { ...s, changeRequest: input.value.trim(), approvedBySimonetta: false } : s
+      );
+      saveState();
+      render();
+    }
+
+    function resetDemoData() {
+      state = defaultState();
+      saveState();
+      render();
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderTopbar() {
+      return `
+        <header class="topbar">
+          <div>
+            <h1 class="brand-title">Gestione Rifugio &amp; Giro</h1>
+            <p class="brand-sub">Accesso rapido • Salvato sul dispositivo</p>
+          </div>
+          ${state.view !== "home" ? `<button class="btn btn-home" onclick="setView('home')">🏠 Home</button>` : ""}
+        </header>
+      `;
+    }
+
+    function renderHome() {
+      return `
+        <section class="big-grid" aria-label="Menu principale">
+          <button class="big-btn maint" onclick="setView('maintenances')">
+            <span class="big-icon">🛠️</span>
+            <span>
+              <span class="big-label">Manutenzioni</span>
+              <span class="big-hint">Lavoretti, priorità e materiali necessari</span>
+            </span>
+          </button>
+
+          <button class="big-btn shifts" onclick="setView('shifts')">
+            <span class="big-icon">📅</span>
+            <span>
+              <span class="big-label">Turni</span>
+              <span class="big-hint">Calendario giro cibo, visto Simonetta e segnalazioni</span>
+            </span>
+          </button>
+
+          <button class="big-btn rules" onclick="setView('rules')">
+            <span class="big-icon">🗺️</span>
+            <span>
+              <span class="big-label">Regole del giro</span>
+              <span class="big-hint">Mappa postazioni 1°–9°, ordine carrello 9 → 1 e regole</span>
+            </span>
+          </button>
+        </section>
+
+        <div class="card" style="margin-top:16px;">
+          <h2 class="card-title">Contatti rapidi</h2>
+          <div class="contacts-grid">
+            ${CONTACTS.map(c => `
+              <div class="contact-card">
+                <div>
+                  <strong>${escapeHtml(c.name)}</strong><br />
+                  <span>${escapeHtml(c.phone)}</span>
+                </div>
+                <a class="call-link" href="tel:${escapeHtml(c.phone.replace(/\s+/g, ""))}">Chiama</a>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMaintenances() {
+      return `
+        <div class="card">
+          <h2 class="card-title">Nuova manutenzione</h2>
+          <form class="form-grid" onsubmit="addMaintenance(event)">
+            <div class="form-grid two">
+              <div>
+                <label for="mTitle">Lavoretto da fare</label>
+                <input id="mTitle" type="text" placeholder="Es. Riparare cuccia box 3" required />
+              </div>
+              <div>
+                <label for="mPriority">Priorità</label>
+                <select id="mPriority">
+                  <option value="Alta">Alta</option>
+                  <option value="Media" selected>Media</option>
+                  <option value="Bassa">Bassa</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label for="mMaterials">Materiali necessari</label>
+              <input id="mMaterials" type="text" placeholder="Es. Legno, viti, vernice atossica" />
+            </div>
+            <div>
+              <label for="mNote">Note</label>
+              <input id="mNote" type="text" placeholder="Dettaglio rapido (opzionale)" />
+            </div>
+            <button type="submit" class="btn btn-sage">Aggiungi lavoretto</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Elenco manutenzioni (${state.maintenances.length})</h2>
+          <div class="item-list">
+            ${state.maintenances.length === 0 ? `<p>Nessun lavoretto inserito.</p>` : state.maintenances.map(m => `
+              <div class="item-box ${m.status === "Fatto" ? "done" : ""}">
+                <div class="item-top">
+                  <strong>${escapeHtml(m.title)}</strong>
+                  <div>
+                    <span class="badge ${m.priority === "Alta" ? "warn" : ""}">Priorità: ${escapeHtml(m.priority)}</span>
+                    <span class="badge ${m.status === "Fatto" ? "ok" : ""}">${escapeHtml(m.status)}</span>
+                  </div>
+                </div>
+                <div><strong>Materiali:</strong> ${escapeHtml(m.materials)}</div>
+                ${m.note ? `<div style="margin-top:4px; color:var(--muted);"><strong>Nota:</strong> ${escapeHtml(m.note)}</div>` : ""}
+                <div class="row-actions">
+                  <button class="btn btn-ghost" onclick="toggleMaintenanceStatus('${m.id}')">Cambia stato</button>
+                  <button class="btn btn-ghost" onclick="deleteMaintenance('${m.id}')">Elimina</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderShifts() {
+      return `
+        <div class="card">
+          <h2 class="card-title">Aggiungi turno giro cibo</h2>
+          <form class="form-grid" onsubmit="addShift(event)">
+            <div class="form-grid two">
+              <div>
+                <label for="sDate">Data</label>
+                <input id="sDate" type="date" value="2026-12-10" required />
+              </div>
+              <div>
+                <label for="sSlot">Fascia / Giro</label>
+                <input id="sSlot" type="text" value="Giro cibo quotidiano gatti" required />
+              </div>
+            </div>
+            <div>
+              <label for="sPerson">Persona / Volontario</label>
+              <input id="sPerson" type="text" placeholder="Nome o riferimento turno" />
+            </div>
+            <button type="submit" class="btn btn-sky">Salva turno</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Calendario turni &amp; visto Simonetta</h2>
+          <div class="item-list">
+            ${state.shifts.map(s => `
+              <div class="item-box">
+                <div class="item-top">
+                  <strong>${escapeHtml(s.date)} — ${escapeHtml(s.slot)}</strong>
+                  <span class="badge ${s.approvedBySimonetta ? "ok" : "warn"}">
+                    ${s.approvedBySimonetta ? "Vistato da Simonetta" : "In attesa di visto Simonetta"}
+                  </span>
+                </div>
+                <div><strong>Assegnato a:</strong> ${escapeHtml(s.person)}</div>
+                ${s.changeRequest ? `<div class="no-wet-banner">Segnalazione modifica / imprevisto: ${escapeHtml(s.changeRequest)}</div>` : ""}
+
+                <div class="form-grid two" style="margin-top:10px;">
+                  <div>
+                    <label for="req_${s.id}">Segnala impegno personale / malattia / modifica</label>
+                    <input id="req_${s.id}" type="text" value="${escapeHtml(s.changeRequest)}" placeholder="Scrivi qui eventuale cambio o assenza..." />
+                  </div>
+                  <div style="display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap;">
+                    <button class="btn btn-ghost" onclick="saveChangeRequest('${s.id}')">Invia segnalazione</button>
+                    <button class="btn btn-sage" onclick="toggleSimonettaSign('${s.id}')">
+                      ${s.approvedBySimonetta ? "Togli visto" : "Visto Simonetta"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMapSvg() {
+      const active = STOPS.find(s => s.id === state.selectedStop) || STOPS[0];
+      const externalPath = "M 355 65 L 545 125 L 695 355 L 410 230 L 315 175 L 375 395 L 280 295 L 255 205 L 215 185 L 65 245";
+
+      return `
+        <div class="map-wrap">
+          <svg class="route-map" viewBox="0 0 780 460" role="img" aria-label="Mappa percorso cibo">
+            <rect width="780" height="460" fill="#DCE8DF" />
+            <path d="M 0 110 Q 170 95 270 155 T 530 175 T 780 130 L 780 175 Q 570 215 390 195 T 0 165 Z" fill="#9EC0CE" opacity="0.7" />
+            <path d="M 120 460 Q 190 320 330 345 T 660 280 L 780 310 L 780 460 Z" fill="#9EC0CE" opacity="0.65" />
+            <rect x="305" y="32" width="120" height="44" rx="10" fill="#FFFFFF" stroke="#4E7A69" stroke-width="2" />
+            <text x="365" y="59" text-anchor="middle" font-size="14" font-weight="800" fill="#223038">Rifugio</text>
+
+            <polyline points="695,355 545,125 410,230 315,175 375,395 280,295 255,205 215,185 65,245"
+              fill="none" stroke="#C27B5A" stroke-width="4" stroke-dasharray="8 6" />
+            <path d="${externalPath}" fill="none" stroke="#C27B5A" stroke-width="2.5" opacity="0.55" />
+
+            ${STOPS.map(stop => {
+              const isSelected = stop.id === active.id;
+              const fill = stop.id === "RIFUGIO" ? "#4E7A69" : stop.noWet ? "#9E5E40" : "#5A88A6";
+              return `
+                <g class="stop-node" onclick="selectStop('${stop.id}')">
+                  ${isSelected ? `<circle cx="${stop.x}" cy="${stop.y}" r="22" fill="none" stroke="#223038" stroke-width="3" />` : ""}
+                  <circle cx="${stop.x}" cy="${stop.y}" r="16" fill="${fill}" stroke="#FFFFFF" stroke-width="2.5" />
+                  <text x="${stop.x}" y="${stop.y + 5}" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF">${escapeHtml(stop.code)}</text>
+                  <rect x="${stop.x - 54}" y="${stop.y + 20}" width="108" height="20" rx="6" fill="#FFFFFF" opacity="0.92" />
+                  <text x="${stop.x}" y="${stop.y + 34}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#223038">${escapeHtml(stop.name)}</text>
+                </g>
+              `;
+            }).join("")}
+          </svg>
+        </div>
+
+        <div class="row-actions" style="margin-top:10px;">
+          ${STOPS.map(stop => `
+            <button
+              class="btn ${stop.id === active.id ? "btn-terra" : "btn-ghost"}"
+              onclick="selectStop('${stop.id}')"
+            >
+              ${escapeHtml(stop.code)} ${escapeHtml(stop.name)}${stop.noWet ? " (NO UMIDO)" : ""}
+            </button>
+          `).join("")}
+        </div>
+
+        <div class="stop-detail">
+          <div class="item-top">
+            <strong>${escapeHtml(active.code)} — ${escapeHtml(active.name)}</strong>
+            <span class="badge">${escapeHtml(active.area)}</span>
+          </div>
+          <p style="margin:6px 0 0;">${escapeHtml(active.tasks)}</p>
+          ${active.noWet ? `<div class="no-wet-banner">ATTENZIONE: NO UMIDO in questa postazione.</div>` : ""}
+        </div>
+      `;
+    }
+
+    function renderRules() {
+      return `
+        <div class="subtabs">
+          <button class="subtab ${state.rulesTab === "map" ? "active" : ""}" onclick="setRulesTab('map')">Mappa giro</button>
+          <button class="subtab ${state.rulesTab === "cart" ? "active" : ""}" onclick="setRulesTab('cart')">Carrello &amp; interno</button>
+          <button class="subtab ${state.rulesTab === "rules" ? "active" : ""}" onclick="setRulesTab('rules')">10 regole &amp; contatti</button>
+        </div>
+
+        ${state.rulesTab === "map" ? `
+          <div class="card">
+            <h2 class="card-title">Mappa postazioni (tocca una tappa)</h2>
+            ${renderMapSvg()}
+          </div>
+        ` : ""}
+
+        ${state.rulesTab === "cart" ? `
+          <div class="card">
+            <h2 class="card-title">Caricamento carrello (ordine inverso 9 → 1)</h2>
+            ${CART_ITEMS.map((txt, idx) => {
+              const key = "cart_" + idx;
+              const checked = !!state.checkedItems[key];
+              return `
+                <label class="check-row">
+                  <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleCheck('${key}')" />
+                  <span>${escapeHtml(txt)}</span>
+                </label>
+              `;
+            }).join("")}
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Giro interno, 4 bacinelle esterne &amp; pulizie finali</h2>
+            ${INTERNAL_AND_CLEANING.map((txt, idx) => {
+              const key = "int_" + idx;
+              const checked = !!state.checkedItems[key];
+              return `
+                <label class="check-row">
+                  <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleCheck('${key}')" />
+                  <span>${escapeHtml(txt)}</span>
+                </label>
+              `;
+            }).join("")}
+          </div>
+        ` : ""}
+
+        ${state.rulesTab === "rules" ? `
+          <div class="card">
+            <h2 class="card-title">10 regole da rispettare</h2>
+            ${TEN_RULES.map((txt, idx) => {
+              const key = "rule_" + idx;
+              const checked = !!state.checkedItems[key];
+              return `
+                <label class="check-row">
+                  <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleCheck('${key}')" />
+                  <span>${escapeHtml(txt)}</span>
+                </label>
+              `;
+            }).join("")}
+          </div>
+
+          <div class="card">
+            <h2 class="card-title">Contatti utili</h2>
+            <div class="contacts-grid">
+              ${CONTACTS.map(c => `
+                <div class="contact-card">
+                  <div>
+                    <strong>${escapeHtml(c.name)}</strong><br />
+                    <span>${escapeHtml(c.phone)}</span>
+                  </div>
+                  <a class="call-link" href="tel:${escapeHtml(c.phone.replace(/\s+/g, ""))}">Chiama</a>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        ` : ""}
+      `;
+    }
+
+    function render() {
+      const container = document.getElementById("app");
+      let bodyHtml = "";
+      if (state.view === "home") bodyHtml = renderHome();
+      if (state.view === "maintenances") bodyHtml = renderMaintenances();
+      if (state.view === "shifts") bodyHtml = renderShifts();
+      if (state.view === "rules") bodyHtml = renderRules();
+
+      container.innerHTML = `
+        ${renderTopbar()}
+        ${bodyHtml}
+        <footer class="footer-note">
+          Dati salvati in locale nel browser • <button class="btn btn-ghost" style="padding:4px 10px; font-size:0.78rem;" onclick="resetDemoData()">Ripristina dati iniziali</button>
+        </footer>
+      `;
+    }
+
+    render();
+  </script>
+</body>
+</html>
