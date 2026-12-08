@@ -1,0 +1,48 @@
+import os
+
+# Verifichiamo se esistono file HTML o di altro tipo nella directory corrente
+print("Files in current dir:", os.listdir("."))
+
+html_src = None
+for candidate in ["index.html", "gestione_forte_marghera_enpa.html"]:
+    if os.path.exists(candidate):
+        with open(candidate, "r", encoding="utf-8", errors="replace") as f:
+            html_src = f.read()
+        print(f"Found {candidate}, length={len(html_src)}")
+        break
+
+if not html_src:
+    for fname in os.listdir("."):
+        if fname.endswith(".html"):
+            with open(fname, "r", encoding="utf-8", errors="replace") as f:
+                html_src = f.read()
+            print(f"Fallback found {fname}, length={len(html_src)}")
+            break
+
+# Se non ci sono file nel filesystem locale, verifichiamo se possiamo estrarre eventuale codice o costruire un index.html valido
+if html_src:
+    lines = html_src.splitlines()
+    # Applichiamo le correzioni note sulle righe onclick se presenti
+    fixes = {
+        2442: "                      '<button type=\"button\" class=\"btn btn-terra\" style=\"padding:4px 10px; font-size:0.78rem;\" onclick=\"sendHoursReminderToOperator(\\'' + s.userId + '\\', \\'' + s.date + '\\')\">Sollecita</button>' +",
+        2452: "              '<button type=\"button\" class=\"btn btn-ghost\" style=\"padding:3px 9px; font-size:0.76rem;\" onclick=\"setView(\\'mgr_maint_all\\')\">Apri tutte</button>' +",
+        2460: "                    '<button type=\"button\" class=\"btn btn-sage\" style=\"padding:4px 9px; font-size:0.76rem;\" onclick=\"toggleMaintenanceStatus(\\'' + m.id + '\\')\">Avanza stato</button>' +",
+        2486: "                    (!ok ? '<button type=\"button\" class=\"btn btn-sage\" style=\"padding:4px 9px; font-size:0.76rem;\" onclick=\"operatorConfirmShift(\\'' + s.id + '\\', \\'\\')\">Conferma</button>' : '<span class=\"badge ok\" style=\"padding:2px 7px; font-size:0.72rem;\">OK</span>') +",
+        2519: "            '<button type=\"button\" class=\"btn btn-ghost\" style=\"padding:3px 9px; font-size:0.76rem;\" onclick=\"setView(\\'maintenances\\')\">Vedi dettagli &amp; foto</button>' +",
+        2528: "                    ? '<button type=\"button\" class=\"btn btn-sage\" style=\"padding:4px 9px; font-size:0.76rem;\" onclick=\"operatorAcceptMaintenance(\\'' + m.id + '\\', \\'\\')\">Accetta</button>'",
+        2529: "                    : '<button type=\"button\" class=\"btn btn-ghost\" style=\"padding:4px 9px; font-size:0.76rem;\" onclick=\"toggleMaintenanceStatus(\\'' + m.id + '\\')\">Avanza stato</button>') +",
+        2540: "                  '<button type=\"button\" class=\"btn btn-sage\" style=\"padding:4px 9px; font-size:0.76rem;\" onclick=\"operatorConfirmShift(\\'' + s.id + '\\', \\'\\')\">Conferma</button>' +"
+    }
+    for ln_num, new_line in fixes.items():
+        if 0 <= ln_num - 1 < len(lines):
+            # Controlliamo solo se la riga contiene uno dei nomi funzione onclick interessati
+            fn_name = new_line.split("onclick=\\\"")[1].split("(")[0]
+            if fn_name in lines[ln_num - 1]:
+                lines[ln_num - 1] = new_line
+
+    out_text = "\n".join(lines) + ("\n" if html_src.endswith("\n") else "")
+    with open("index.html", "w", encoding="utf-8") as f:
+        f.write(out_text)
+    print("Written index.html successfully. Bytes:", os.path.getsize("index.html"))
+else:
+    print("No source HTML file in workspace.")
