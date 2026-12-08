@@ -22,157 +22,237 @@
       --teal: #2E7A78;
       --ok: #2E7D5B;
       --warn: #A62626;
+      --warn-bg: #FDF0EB;
       --radius: 20px;
       --shadow: 0 12px 30px rgba(15, 25, 23, 0.28);
     }
-    * { box-sizing: border-box; }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       color: var(--ink);
-      background: #243834;
+      line-height: 1.45;
       min-height: 100vh;
+      background-color: #243834;
     }
-    .app { max-width: 960px; margin: 0 auto; padding: 16px 14px 64px; }
+
+    .app { max-width: 980px; margin: 0 auto; padding: 16px 14px 64px; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--glass);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand-title { font-size: 1.15rem; font-weight: 800; margin: 0; color: var(--ink); }
+    .brand-sub { font-size: 0.84rem; color: var(--muted); margin: 2px 0 0; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .enpa-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #1D5C43;
+      color: #FFFFFF;
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-weight: 900;
+      font-size: 0.82rem;
+      letter-spacing: 0.04em;
+    }
+
+    .zone-switcher {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .zone-btn {
+      padding: 12px 10px;
+      border-radius: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--ink);
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+
+    .zone-btn.active-op { background: var(--sage); color: #FFFFFF; border-color: #FFFFFF; }
+    .zone-btn.active-vol { background: var(--teal); color: #FFFFFF; border-color: #FFFFFF; }
+    .zone-btn.active-mgr { background: var(--plum); color: #FFFFFF; border-color: #FFFFFF; }
+    .zone-btn.locked { opacity: 0.55; }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 14px;
+      font-family: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+    }
+
+    .btn-home { background: #E8F0ED; color: var(--sage-dark); border-color: var(--line); }
+    .btn-sage { background: var(--sage); color: #FFFFFF; }
+    .btn-sky { background: var(--sky); color: #FFFFFF; }
+    .btn-terra { background: var(--terra); color: #FFFFFF; }
+    .btn-plum { background: var(--plum); color: #FFFFFF; }
+    .btn-ghost { background: #FFFFFF; color: var(--ink); border-color: var(--line); padding: 8px 12px; font-size: 0.84rem; }
+
     .card {
       background: var(--glass);
+      border: 1px solid rgba(255, 255, 255, 0.92);
       border-radius: var(--radius);
       padding: 18px 16px;
       margin-bottom: 14px;
       box-shadow: var(--shadow);
     }
-    .btn {
-      border: 1px solid transparent;
-      border-radius: 12px;
-      font-family: inherit;
-      font-weight: 700;
-      padding: 9px 14px;
+
+    .card-title { margin: 0 0 12px; font-size: 1.12rem; font-weight: 800; }
+
+    .big-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 680px) { .big-grid { grid-template-columns: 1fr 1fr; } }
+
+    .big-btn {
+      width: 100%;
+      text-align: left;
+      background: #FFFFFF;
+      border: 1.5px solid var(--line);
+      border-radius: 18px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
       cursor: pointer;
     }
-    .btn-sage { background: var(--sage); color: #fff; }
-    .btn-sky { background: var(--sky); color: #fff; }
-    .btn-plum { background: var(--plum); color: #fff; }
-    .btn-ghost { background: #fff; color: var(--ink); border-color: var(--line); }
-    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; background: #E9F0ED; color: var(--sage-dark); }
-    .badge.ok { background: #DFF2E8; color: var(--ok); }
-    .badge.warn { background: #FDECEA; color: var(--warn); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-    .box { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: #fff; }
+
+    .big-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 1.45rem;
+      flex-shrink: 0;
+      color: #FFFFFF;
+      background: var(--sage);
+    }
+
+    .big-label { font-size: 1.08rem; font-weight: 800; display: block; color: var(--ink); }
+    .big-hint { font-size: 0.85rem; color: var(--muted); display: block; margin-top: 2px; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 640px) { .form-grid.two { grid-template-columns: 1fr 1fr; } }
+
+    label { font-size: 0.84rem; font-weight: 700; color: var(--muted); display: block; margin-bottom: 4px; }
     input, select, textarea {
       width: 100%;
-      padding: 9px 11px;
+      padding: 10px 12px;
       border: 1.5px solid var(--line);
-      border-radius: 10px;
+      border-radius: 12px;
       font-family: inherit;
-      margin-bottom: 8px;
+      font-size: 0.95rem;
+      color: var(--ink);
+      background: #FFFFFF;
     }
+
+    .item-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .item-box { border: 1px solid var(--line); border-radius: 15px; padding: 12px 14px; background: #FFFFFF; }
+    .item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; background: #E9F0ED; color: var(--sage-dark); }
+    .badge.ok { background: #DFF2E8; color: var(--ok); }
+    .badge.warn { background: #FDECEA; color: var(--warn); border: 1px solid #E6A5A5; }
+
+    .board-section { border-radius: 14px; padding: 11px 13px; margin-bottom: 9px; background: #F5F9F7; border: 1px solid var(--line); }
+    .board-alert { background: #FFF2EC; border-color: #E5A48B; color: #7D3B20; }
+    .board-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 5px 0; font-size: 0.88rem; }
+
+    .rule-item { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #FFFFFF; margin-bottom: 8px; }
+    .footer-note { margin-top: 18px; font-size: 0.82rem; color: #E7EFEA; text-align: center; }
   </style>
 </head>
 <body>
-  <div id="app" class="app"></div>
+  <div class="app" id="app"></div>
   <script>
     const STORAGE_KEY = "forte_marghera_gestione_v10";
 
-    function buildDefaultStopTasksBySeason() {
-      return {
-        standard: {
-          "1": ["Controllo ciotole e acqua fresca", "Aggiunta crocchette dose standard"],
-          "2": ["Controllo ciotole e acqua fresca", "Solo crocchette (NO UMIDO)"],
-          "3": ["Controllo ciotole e acqua fresca", "Aggiunta crocchette dose standard"],
-          "4": ["Controllo ciotole e acqua fresca", "Aggiunta crocchette dose standard"],
-          "5": ["Controllo ciotole e acqua fresca", "Aggiunta crocchette dose standard"],
-          "6": ["Controllo ciotole e acqua fresca", "Aggiunta crocchette dose standard"],
-          "7": ["Controllo ciotole e acqua fresca", "Aggiunta crocchette dose standard"],
-          "8": ["Controllo ciotole e acqua fresca", "Solo crocchette (NO UMIDO)"],
-          "9": ["Controllo ciotole e acqua fresca", "Aggiunta crocchette dose standard"],
-          "RIFUGIO": ["Rifugio interno e bacinelle esterne", "Pulizie finali e riordino carrello"]
-        },
-        summer: {
-          "1": ["Acqua fresca abbondante", "Crocchette dose estiva"],
-          "2": ["Acqua fresca abbondante", "Solo crocchette (NO UMIDO)"],
-          "3": ["Acqua fresca abbondante", "Crocchette dose estiva"],
-          "4": ["Acqua fresca abbondante", "Crocchette dose estiva"],
-          "5": ["Acqua fresca abbondante", "Crocchette dose estiva"],
-          "6": ["Acqua fresca abbondante", "Crocchette dose estiva"],
-          "7": ["Acqua fresca abbondante", "Crocchette dose estiva"],
-          "8": ["Acqua fresca abbondante", "Solo crocchette (NO UMIDO)"],
-          "9": ["Acqua fresca abbondante", "Crocchette dose estiva"],
-          "RIFUGIO": ["Acqua fresca rifugio e bacinelle", "Pulizie finali e riordino carrello"]
-        }
-      };
-    }
+    const ENPAPP_SUPABASE_CONFIG = {
+      url: "https://ddttnzmyauommaamoibu.supabase.co",
+      publishableKey: "sb_publishable_BlZm2HU-vS2CmOQDb1KWtQ_za8cHpdU",
+      bucket: "enpapp-media"
+    };
+
+    const STOPS = [
+      { id: "1", label: "1ª Postazione", name: "Ingresso / Piazzale iniziale", note: "Acqua fresca e dose standard crocchette." },
+      { id: "2", label: "2ª Postazione", name: "Polveriera", note: "Controllo ciotole e acqua fresca." },
+      { id: "3", label: "3ª Postazione", name: "Zona sud / fossato", noWet: true, note: "SOLO SECCO / NO UMIDO." },
+      { id: "4", label: "4ª Postazione", name: "Percorso centrale", note: "Acqua fresca e dose standard crocchette." },
+      { id: "5", label: "5ª Postazione", name: "Area boschetto", note: "Acqua fresca e dose standard crocchette." },
+      { id: "6", label: "6ª Postazione", name: "Viale perimetrale", note: "Acqua fresca e dose standard crocchette." },
+      { id: "7", label: "7ª Postazione", name: "Collina bassa", note: "Acqua fresca e dose standard crocchette." },
+      { id: "8", label: "8ª Postazione", name: "Enel alta collina", noWet: true, note: "SOLO SECCO / NO UMIDO." },
+      { id: "9", label: "9ª Postazione", name: "Ultima tappa giro esterno", note: "Acqua fresca e dose standard crocchette." },
+      { id: "RIFUGIO", label: "Rifugio & Giro Interno", name: "Rifugio primario, secondario e 4 bacinelle", note: "Giro interno, 4 bacinelle esterne, pulizie finali e riordino carrello." }
+    ];
+
+    const TEN_RULES = [
+      "Caricare il carrello in ordine inverso (dalla 9ª postazione alla 1ª).",
+      "Rispettare rigorosamente il divieto NO UMIDO sulle postazioni indicate.",
+      "Garantire sempre acqua pulita e fresca in ogni postazione e bacinella.",
+      "Raccogliere residui, ciotole sporche e rifiuti differenziati a fine giro.",
+      "Completare le postazioni del Rifugio e le 4 bacinelle esterne secondo protocollo.",
+      "Segnalare subito eventuali animali feriti, malati o situazioni critiche ai Responsabili.",
+      "Non lasciare materiali, attrezzi o buste incustoditi lungo i percorsi.",
+      "Registrare con precisione presenze, turni e ore svolte.",
+      "Allegare foto e scontrino per eventuali spese di manutenzione autorizzate.",
+      "Lasciare sempre il carrello pulito, rifornito e in ordine al termine del servizio."
+    ];
+
+    const CONTACTS = [
+      { name: "Simonetta", role: "Responsabile Forte Marghera", phone: "333 8148692" },
+      { name: "Luisa", role: "Responsabile Forte Marghera", phone: "339 4588776" },
+      { name: "Flavio", role: "Operatore / Affidatario", phone: "340 1122330" }
+    ];
 
     function defaultState() {
       return {
         zone: "operator",
         view: "home",
-        rulesTab: "map",
         selectedStop: "1",
         selectedMonth: "2026-12",
-        generatedMonths: { "2026-12": true, "2027-01": true, "2027-02": true },
         currentUserId: "u_flavio",
         filterOperatorId: "",
         filterStatus: "",
-        registrationModalOpen: false,
-        registrationSubmitted: false,
         noticeBoardHidden: false,
-        appReqSectionOpen: false,
-        filterDocOperator: "",
-        selectedDocUserId: "",
-        dosingSeason: "standard",
-        stopTasksBySeason: buildDefaultStopTasksBySeason(),
         users: [
-          {
-            id: "u_simonetta",
-            name: "Simonetta",
-            phone: "333 8148692",
-            role: "Responsabile",
-            status: "Approvato",
-            autoApproveShifts: true,
-            courtTotalHours: 0,
-            courtRef: "",
-            notes: "Responsabile Forte Marghera"
-          },
-          {
-            id: "u_luisa",
-            name: "Luisa",
-            phone: "339 4588776",
-            role: "Responsabile",
-            status: "Approvato",
-            autoApproveShifts: true,
-            courtTotalHours: 0,
-            courtRef: "",
-            notes: "Responsabile Forte Marghera"
-          },
-          {
-            id: "u_flavio",
-            name: "Flavio",
-            phone: "340 1122330",
-            role: "Operatore",
-            status: "Approvato",
-            autoApproveShifts: false,
-            courtTotalHours: 120,
-            courtRef: "Tribunale VE - Rif. 01",
-            notes: "Affidatario"
-          },
-          {
-            id: "u_anna",
-            name: "Anna",
-            phone: "347 2233440",
-            role: "Volontario",
-            status: "Approvato",
-            autoApproveShifts: true,
-            courtTotalHours: 0,
-            courtRef: "",
-            notes: "Volontario"
-          }
+          { id: "u_simonetta", name: "Simonetta", phone: "333 8148692", role: "Responsabile", status: "Approvato", autoApproveShifts: true, courtTotalHours: 0, courtRef: "", notes: "Responsabile Forte Marghera" },
+          { id: "u_luisa", name: "Luisa", phone: "339 4588776", role: "Responsabile", status: "Approvato", autoApproveShifts: true, courtTotalHours: 0, courtRef: "", notes: "Responsabile Forte Marghera" },
+          { id: "u_flavio", name: "Flavio", phone: "340 1122330", role: "Operatore", status: "Approvato", autoApproveShifts: false, courtTotalHours: 120, courtRef: "Tribunale VE - Rif. 01", notes: "Affidatario" },
+          { id: "u_anna", name: "Anna", phone: "347 2233440", role: "Volontario", status: "Approvato", autoApproveShifts: true, courtTotalHours: 0, courtRef: "", notes: "Volontario" }
         ],
-        courtDocuments: [],
+        shifts: [],
+        maintenances: [],
         notifications: [],
         activityLog: [],
-        appChangeRequests: [],
-        maintenances: [],
-        shifts: []
+        courtDocuments: [],
+        appChangeRequests: []
       };
     }
 
@@ -181,18 +261,7 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return defaultState();
         const parsed = JSON.parse(raw);
-        const merged = Object.assign({}, defaultState(), parsed);
-        if (typeof merged.registrationModalOpen !== "boolean") merged.registrationModalOpen = false;
-        if (typeof merged.registrationSubmitted !== "boolean") merged.registrationSubmitted = false;
-        if (typeof merged.noticeBoardHidden !== "boolean") merged.noticeBoardHidden = false;
-        if (typeof merged.appReqSectionOpen !== "boolean") merged.appReqSectionOpen = false;
-        if (typeof merged.filterDocOperator !== "string") merged.filterDocOperator = "";
-        if (typeof merged.selectedDocUserId !== "string") merged.selectedDocUserId = "";
-        if (typeof merged.dosingSeason !== "string") merged.dosingSeason = "standard";
-        if (!merged.stopTasksBySeason || typeof merged.stopTasksBySeason !== "object") {
-          merged.stopTasksBySeason = buildDefaultStopTasksBySeason();
-        }
-        return merged;
+        return Object.assign({}, defaultState(), parsed);
       } catch (e) {
         return defaultState();
       }
@@ -204,34 +273,84 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
-        console.warn("Salvataggio locale non riuscito", e);
+        console.warn("Errore salvataggio locale:", e);
       }
     }
 
-    function setZone(z) { state.zone = z; saveState(); render(); }
-    function setView(v) { state.view = v; saveState(); render(); }
-    function setUser(uid) { state.currentUserId = uid; saveState(); render(); }
+    function getCurrentUser() {
+      return state.users.find(u => u.id === state.currentUserId) || state.users[0];
+    }
+
+    function getUserById(id) {
+      return state.users.find(u => u.id === id);
+    }
+
+    function isManager(u) {
+      return u && u.role === "Responsabile";
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function setZone(z) {
+      state.zone = z;
+      state.view = "home";
+      saveState();
+      render();
+    }
+
+    function setView(v) {
+      state.view = v;
+      saveState();
+      render();
+    }
+
+    function switchUser(uid) {
+      state.currentUserId = uid;
+      const u = getUserById(uid);
+      if (u && u.role === "Responsabile") state.zone = "manager";
+      else if (u && u.role === "Volontario") state.zone = "volunteer";
+      else state.zone = "operator";
+      state.view = "home";
+      saveState();
+      render();
+    }
+
+    function toggleBoard() {
+      state.noticeBoardHidden = !state.noticeBoardHidden;
+      saveState();
+      render();
+    }
 
     function addShift(e) {
       e.preventDefault();
       const date = document.getElementById("sDate").value;
       const slot = document.getElementById("sSlot").value.trim() || "Giro mattina";
+      const userId = document.getElementById("sUserId").value || state.currentUserId;
       const hours = parseFloat(document.getElementById("sHours").value) || 2;
       if (!date) return;
-      state.shifts.push({
+      const u = getUserById(userId);
+      const autoOk = !!(u && u.autoApproveShifts);
+      state.shifts.unshift({
         id: "sh_" + Date.now(),
-        userId: state.currentUserId,
         date,
         slot,
+        userId,
         hours,
-        status: "In attesa"
+        status: autoOk ? "Confermato" : "In attesa",
+        createdAt: new Date().toISOString()
       });
       saveState();
       render();
     }
 
     function confirmShift(id) {
-      const sh = state.shifts.find(x => x.id === id);
+      const sh = state.shifts.find(s => s.id === id);
       if (sh) {
         sh.status = "Confermato";
         saveState();
@@ -242,99 +361,287 @@
     function addMaintenance(e) {
       e.preventDefault();
       const title = document.getElementById("mTitle").value.trim();
+      const priority = document.getElementById("mPriority").value;
+      const assignedToUserId = document.getElementById("mAssignee").value || "";
       const expenseAmount = document.getElementById("mExpense").value.trim() || "0.00";
+      const note = document.getElementById("mNote").value.trim();
       if (!title) return;
-      state.maintenances.push({
+      state.maintenances.unshift({
         id: "m_" + Date.now(),
         title,
-        status: "Aperta",
-        expenseAmount
+        priority,
+        assignedToUserId,
+        expenseAmount,
+        note,
+        status: assignedToUserId ? "Assegnato" : "Aperta"
       });
       saveState();
       render();
     }
 
-    function completeMaintenance(id) {
+    function nextMaintStatus(id) {
       const m = state.maintenances.find(x => x.id === id);
-      if (m) {
-        m.status = "Completato";
-        saveState();
-        render();
+      if (!m) return;
+      const order = ["Aperta", "Assegnato", "In corso", "Completato"];
+      m.status = order[(order.indexOf(m.status) + 1) % order.length];
+      saveState();
+      render();
+    }
+
+    function resetCleanState() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = defaultState();
+      saveState();
+      render();
+    }
+
+    function renderTopbar() {
+      const u = getCurrentUser();
+      return `
+        <header class="topbar">
+          <div>
+            <h1 class="brand-title">Forte Marghera • Gestione &amp; Giro</h1>
+            <p class="brand-sub">Utente attivo: <strong>${escapeHtml(u.name)}</strong> (${escapeHtml(u.role)})</p>
+          </div>
+          <div class="top-actions">
+            <span class="enpa-badge">ENPA</span>
+            <select aria-label="Utente attivo" style="width:auto;" onchange="switchUser(this.value)">
+              ${state.users.map(usr => `<option value="${usr.id}" ${usr.id === u.id ? "selected" : ""}>${escapeHtml(usr.name)} (${escapeHtml(usr.role)})</option>`).join("")}
+            </select>
+            ${state.view !== "home" ? `<button type="button" class="btn btn-home" onclick="setView('home')">Home</button>` : ""}
+          </div>
+        </header>
+        <div class="zone-switcher">
+          <button type="button" class="zone-btn ${state.zone === "operator" ? "active-op" : ""}" onclick="setZone('operator')">Sezione Affidatari</button>
+          <button type="button" class="zone-btn ${state.zone === "volunteer" ? "active-vol" : ""}" onclick="setZone('volunteer')">Sezione Volontari</button>
+          <button type="button" class="zone-btn ${state.zone === "manager" ? "active-mgr" : ""} ${!isManager(u) ? "locked" : ""}" onclick="setZone('manager')">Sezione Responsabili</button>
+        </div>
+      `;
+    }
+
+    function renderBoard() {
+      if (state.noticeBoardHidden) {
+        return `<div class="card"><button type="button" class="btn btn-ghost" onclick="toggleBoard()">Mostra bacheca in alto</button></div>`;
       }
+      const openMaint = state.maintenances.filter(m => m.status !== "Completato");
+      const pendingShifts = state.shifts.filter(s => s.status !== "Confermato");
+      return `
+        <div class="card">
+          <div class="item-top">
+            <h2 class="card-title" style="margin:0;">Bacheca in evidenza</h2>
+            <button type="button" class="btn btn-ghost" onclick="toggleBoard()">Nascondi</button>
+          </div>
+          <div class="board-section board-alert">
+            <strong>Avvisi &amp; Stato operativo:</strong>
+            <div class="board-row"><span>Turni da confermare: <strong>${pendingShifts.length}</strong></span><span>Manutenzioni aperte: <strong>${openMaint.length}</strong></span></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHome() {
+      const u = getCurrentUser();
+      const isMgrZone = state.zone === "manager" && isManager(u);
+      return `
+        ${renderBoard()}
+        <div class="big-grid">
+          <button type="button" class="big-btn" onclick="setView('shifts')">
+            <span class="big-icon">📅</span>
+            <span><span class="big-label">Turni &amp; Ore (${state.shifts.length})</span><span class="big-hint">Inserisci, conferma e monitora i turni</span></span>
+          </button>
+          <button type="button" class="big-btn" onclick="setView('maintenances')">
+            <span class="big-icon">🛠️</span>
+            <span><span class="big-label">Manutenzioni &amp; Spese (${state.maintenances.length})</span><span class="big-hint">Gestisci lavoretti, stati e importi spesa</span></span>
+          </button>
+          <button type="button" class="big-btn" onclick="setView('rules')">
+            <span class="big-icon">🗺️</span>
+            <span><span class="big-label">Postazioni, Regole &amp; Contatti</span><span class="big-hint">10 postazioni, avvisi NO UMIDO e numeri utili</span></span>
+          </button>
+          ${isMgrZone ? `
+          <button type="button" class="big-btn" onclick="setView('mgr_team')">
+            <span class="big-icon">👥</span>
+            <span><span class="big-label">Operatori, Volontari &amp; Ore (${state.users.length})</span><span class="big-hint">Riepilogo profili e monte ore</span></span>
+          </button>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    function renderShiftsView() {
+      const u = getCurrentUser();
+      return `
+        <div class="card">
+          <h2 class="card-title">Turni (${state.shifts.length})</h2>
+          <form class="form-grid two" onsubmit="addShift(event)">
+            <div>
+              <label>Data</label>
+              <input id="sDate" type="date" value="2026-12-09" required />
+            </div>
+            <div>
+              <label>Fascia / Giro</label>
+              <input id="sSlot" type="text" value="Giro mattina" />
+            </div>
+            <div>
+              <label>Assegnato a</label>
+              <select id="sUserId">
+                ${state.users.map(usr => `<option value="${usr.id}" ${usr.id === u.id ? "selected" : ""}>${escapeHtml(usr.name)} (${escapeHtml(usr.role)})</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label>Ore</label>
+              <input id="sHours" type="number" step="0.5" value="2" />
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <button type="submit" class="btn btn-sky">Registra turno</button>
+            </div>
+          </form>
+          <div class="item-list">
+            ${state.shifts.length === 0 ? `<div class="item-box" style="color:var(--muted);">Nessun turno registrato.</div>` : state.shifts.map(s => {
+              const owner = getUserById(s.userId);
+              const ok = s.status === "Confermato";
+              return `
+                <div class="item-box">
+                  <div class="item-top">
+                    <strong>${escapeHtml(s.date)} • ${escapeHtml(s.slot)} (${s.hours}h)</strong>
+                    <span class="badge ${ok ? "ok" : "warn"}">${escapeHtml(s.status)}</span>
+                  </div>
+                  <div style="font-size:0.86rem; color:var(--muted);">Utente: ${escapeHtml(owner ? owner.name : s.userId)}</div>
+                  ${!ok ? `<div class="row-actions"><button type="button" class="btn btn-ghost" onclick="confirmShift('${s.id}')">Conferma turno</button></div>` : ""}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMaintenancesView() {
+      const totalExp = state.maintenances.reduce((acc, m) => acc + (parseFloat(String(m.expenseAmount || "0").replace(",", ".")) || 0), 0);
+      return `
+        <div class="card">
+          <div class="item-top">
+            <h2 class="card-title" style="margin:0;">Manutenzioni (${state.maintenances.length})</h2>
+            <span class="badge">Totale spese: € ${totalExp.toFixed(2)}</span>
+          </div>
+          <form class="form-grid two" style="margin-top:12px;" onsubmit="addMaintenance(event)">
+            <div>
+              <label>Titolo intervento</label>
+              <input id="mTitle" type="text" placeholder="Es. Riparazione cancello" required />
+            </div>
+            <div>
+              <label>Priorità</label>
+              <select id="mPriority">
+                <option value="Alta">Alta</option>
+                <option value="Media" selected>Media</option>
+                <option value="Bassa">Bassa</option>
+              </select>
+            </div>
+            <div>
+              <label>Assegna a</label>
+              <select id="mAssignee">
+                <option value="">Non assegnato</option>
+                ${state.users.map(usr => `<option value="${usr.id}">${escapeHtml(usr.name)} (${escapeHtml(usr.role)})</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label>Spesa (€)</label>
+              <input id="mExpense" type="text" placeholder="0.00" />
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <label>Note</label>
+              <input id="mNote" type="text" placeholder="Materiali o dettagli" />
+            </div>
+            <div style="grid-column: 1 / -1;">
+              <button type="submit" class="btn btn-sage">Aggiungi manutenzione</button>
+            </div>
+          </form>
+          <div class="item-list">
+            ${state.maintenances.length === 0 ? `<div class="item-box" style="color:var(--muted);">Nessuna manutenzione presente.</div>` : state.maintenances.map(m => {
+              const assignee = getUserById(m.assignedToUserId);
+              const done = m.status === "Completato";
+              return `
+                <div class="item-box">
+                  <div class="item-top">
+                    <strong>${escapeHtml(m.title)}</strong>
+                    <span class="badge ${done ? "ok" : "warn"}">${escapeHtml(m.status)}</span>
+                  </div>
+                  <div style="font-size:0.86rem; color:var(--muted);">Priorità: ${escapeHtml(m.priority)} • Spesa: € ${escapeHtml(m.expenseAmount || "0.00")} ${assignee ? "• Assegnato a: " + escapeHtml(assignee.name) : ""}</div>
+                  ${m.note ? `<div style="font-size:0.85rem; margin-top:4px;">${escapeHtml(m.note)}</div>` : ""}
+                  <div class="row-actions"><button type="button" class="btn btn-ghost" onclick="nextMaintStatus('${m.id}')">Avanza stato</button></div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRulesView() {
+      return `
+        <div class="card">
+          <h2 class="card-title">Postazioni Giro Cibo (1ª–9ª + Rifugio)</h2>
+          ${STOPS.map(st => `
+            <div class="rule-item">
+              <strong>${escapeHtml(st.label)} — ${escapeHtml(st.name)}</strong>
+              ${st.noWet ? `<div class="badge warn" style="margin-left:6px;">NO UMIDO</div>` : ""}
+              <div style="font-size:0.86rem; color:var(--muted); margin-top:4px;">${escapeHtml(st.note)}</div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="card">
+          <h2 class="card-title">10 Regole Operative</h2>
+          ${TEN_RULES.map((r, idx) => `<div class="rule-item"><strong>${idx + 1}.</strong> ${escapeHtml(r)}</div>`).join("")}
+        </div>
+        <div class="card">
+          <h2 class="card-title">Contatti Rapidi</h2>
+          ${CONTACTS.map(c => `
+            <div class="rule-item" style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div><strong>${escapeHtml(c.name)}</strong> • <span style="color:var(--muted);">${escapeHtml(c.role)}</span></div>
+              <a class="btn btn-sage" style="text-decoration:none;" href="tel:${escapeHtml(c.phone.replace(/\s+/g, ""))}">Chiama ${escapeHtml(c.phone)}</a>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderManagerTeamView() {
+      return `
+        <div class="card">
+          <h2 class="card-title">Utenti &amp; Monte Ore</h2>
+          <div class="item-list">
+            ${state.users.map(usr => {
+              const worked = state.shifts.filter(s => s.userId === usr.id && s.status === "Confermato").reduce((sum, s) => sum + (Number(s.hours) || 0), 0);
+              return `
+                <div class="item-box">
+                  <div class="item-top">
+                    <strong>${escapeHtml(usr.name)}</strong>
+                    <span class="badge">${escapeHtml(usr.role)} • ${escapeHtml(usr.status)}</span>
+                  </div>
+                  <div style="font-size:0.86rem; color:var(--muted);">Tel: ${escapeHtml(usr.phone)} • Ore svolte: <strong>${worked}h</strong> ${usr.courtTotalHours ? "• Monte ore tribunale: <strong>" + usr.courtTotalHours + "h</strong>" : ""}</div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
     }
 
     function render() {
       const app = document.getElementById("app");
-      const currentUser = state.users.find(u => u.id === state.currentUserId) || state.users[0];
+      let body = "";
+      if (state.view === "home") body = renderHome();
+      else if (state.view === "shifts") body = renderShiftsView();
+      else if (state.view === "maintenances") body = renderMaintenancesView();
+      else if (state.view === "rules") body = renderRulesView();
+      else if (state.view === "mgr_team") body = renderManagerTeamView();
+      else body = renderHome();
 
       app.innerHTML = `
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <div>
-              <h2 style="margin:0;">Gestione Forte Marghera &amp; Giro • ENPA</h2>
-              <div style="color:var(--muted); font-size:0.86rem;">Stato pulito: utenti attivi, turni e manutenzioni azzerati</div>
-            </div>
-            <div style="min-width:190px;">
-              <label>Utente attivo</label>
-              <select onchange="setUser(this.value)">
-                ${state.users.map(u => `<option value="${u.id}" ${u.id === currentUser.id ? "selected" : ""}>${u.name} (${u.role})</option>`).join("")}
-              </select>
-            </div>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
-            <button class="btn ${state.zone === "operator" ? "btn-sage" : "btn-ghost"}" onclick="setZone('operator')">Operatori / Affidatari</button>
-            <button class="btn ${state.zone === "volunteer" ? "btn-sky" : "btn-ghost"}" onclick="setZone('volunteer')">Volontari</button>
-            <button class="btn ${state.zone === "manager" ? "btn-plum" : "btn-ghost"}" onclick="setZone('manager')">Responsabili</button>
-          </div>
-        </div>
-
-        <div class="grid">
-          <div class="card">
-            <h3 style="margin-top:0;">Turni (${state.shifts.length})</h3>
-            <form onsubmit="addShift(event)">
-              <label>Data</label>
-              <input id="sDate" type="date" value="2026-12-09" required />
-              <label>Fascia</label>
-              <input id="sSlot" type="text" value="Giro mattina" />
-              <label>Ore</label>
-              <input id="sHours" type="number" step="0.5" value="2" />
-              <button class="btn btn-sky" type="submit">Aggiungi turno</button>
-            </form>
-            <div style="margin-top:12px;">
-              ${state.shifts.length === 0 ? `<div style="color:var(--muted);">Nessun turno presente.</div>` : state.shifts.map(s => `
-                <div class="box" style="margin-bottom:8px;">
-                  <div><strong>${s.date}</strong> • ${s.slot} (${s.hours}h)</div>
-                  <div style="margin-top:6px; display:flex; justify-content:space-between; align-items:center;">
-                    <span class="badge ${s.status === "Confermato" ? "ok" : "warn"}">${s.status}</span>
-                    ${s.status !== "Confermato" ? `<button class="btn btn-ghost" onclick="confirmShift('${s.id}')">Conferma</button>` : ""}
-                  </div>
-                </div>
-              `).join("")}
-            </div>
-          </div>
-
-          <div class="card">
-            <h3 style="margin-top:0;">Manutenzioni (${state.maintenances.length})</h3>
-            <form onsubmit="addMaintenance(event)">
-              <label>Attività / Lavoretto</label>
-              <input id="mTitle" type="text" placeholder="Es. Riparazione cancello" required />
-              <label>Spesa (€)</label>
-              <input id="mExpense" type="text" placeholder="0.00" />
-              <button class="btn btn-sage" type="submit">Aggiungi manutenzione</button>
-            </form>
-            <div style="margin-top:12px;">
-              ${state.maintenances.length === 0 ? `<div style="color:var(--muted);">Nessuna manutenzione presente.</div>` : state.maintenances.map(m => `
-                <div class="box" style="margin-bottom:8px;">
-                  <div><strong>${m.title}</strong> • € ${m.expenseAmount}</div>
-                  <div style="margin-top:6px; display:flex; justify-content:space-between; align-items:center;">
-                    <span class="badge ${m.status === "Completato" ? "ok" : "warn"}">${m.status}</span>
-                    ${m.status !== "Completato" ? `<button class="btn btn-ghost" onclick="completeMaintenance('${m.id}')">Completa</button>` : ""}
-                  </div>
-                </div>
-              `).join("")}
-            </div>
-          </div>
-        </div>
+        ${renderTopbar()}
+        ${body}
+        <footer class="footer-note">
+          ENPApp Forte Marghera • <button type="button" class="btn btn-ghost" onclick="resetCleanState()">Azzera dati locali</button>
+        </footer>
       `;
     }
 
