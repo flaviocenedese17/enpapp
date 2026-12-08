@@ -2486,14 +2486,14 @@ function setView(view) {
           '<div class="board-section board-pending">' +
             '<div class="item-top" style="margin-bottom:4px;">' +
               '<strong>Approvazione nuovi affidatari (' + pendingOps.length + ')</strong>' +
-              '<button type="button" class="btn btn-ghost" style="padding:3px 9px; font-size:0.76rem;" onclick="setView('mgr_team')">Apri team</button>' +
+              '<button type="button" class="btn btn-ghost" style="padding:3px 9px; font-size:0.76rem;" onclick="setView(\'mgr_team\')">Apri team</button>' +
             '</div>' +
             (!pendingOps.length
               ? '<div style="font-size:0.85rem;">Nessun nuovo affidatario in attesa di approvazione.</div>'
               : pendingOps.map(function(u) {
                   return '<div class="board-row">' +
                     '<span>• <strong>' + escapeHtml(u.name) + '</strong> — Tel: ' + escapeHtml(u.phone || "N/D") + ' (' + escapeHtml(u.courtTotalHours || 0) + 'h) • Stato: <span class="badge ' + statusBadgeClass(u.status) + '" style="padding:2px 7px; font-size:0.72rem;">' + escapeHtml(u.status) + '</span></span>' +
-                    '<button type="button" class="btn btn-sage" style="padding:4px 10px; font-size:0.78rem;" onclick="approveOperatorRegistration('' + u.id + '')">Approva affidatario</button>' +
+                    '<button type="button" class="btn btn-sage" style="padding:4px 10px; font-size:0.78rem;" onclick="approveOperatorRegistration(\'' + u.id + '\')">Approva affidatario</button>' +
                   '</div>';
                 }).join("")) +
           '</div>' +
