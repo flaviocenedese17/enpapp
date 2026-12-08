@@ -511,8 +511,15 @@
     }
 
     .badge.warn {
-      background: var(--warn-bg);
-      color: var(--terra-dark);
+      background: #FDECEA;
+      color: #A62626;
+      border: 1px solid #E6A5A5;
+    }
+
+    .badge.ok {
+      background: #DFF2E8;
+      color: #1F6345;
+      border: 1px solid #9AD3B8;
     }
 
     .badge.ok {
@@ -2591,7 +2598,7 @@ function setView(view) {
               : openMaint.slice(0, 4).map(function(m) {
                   const op = getUserById(m.assignedToUserId);
                   return '<div class="board-row">' +
-                    '<span>• <strong>' + escapeHtml(m.title) + '</strong> (' + (op ? escapeHtml(op.name) : "Non assegnata") + ') — <span class="badge ' + statusBadgeClass(m.status) + '" style="padding:2px 7px; font-size:0.72rem;">' + escapeHtml(m.status) + '</span></span>' +
+                    '<span>• <strong>' + escapeHtml(m.title) + '</strong> (' + (op ? escapeHtml(op.name) : "Non assegnata") + ') — <span class="badge ' + (!op || m.status === "In attesa accettazione" ? "warn" : statusBadgeClass(m.status)) + '" style="padding:2px 7px; font-size:0.72rem;">' + escapeHtml(m.status) + '</span></span>' +
                     '<button type="button" class="btn btn-sage" style="padding:4px 9px; font-size:0.76rem;" onclick="toggleMaintenanceStatus(\'' + m.id + '\')">Avanza stato</button>' +
                   '</div>';
                 }).join("")) +
@@ -2600,7 +2607,7 @@ function setView(view) {
           '<div class="board-section board-pending">' +
             '<div class="item-top" style="margin-bottom:4px;">' +
               '<strong>Approvazione nuovi affidatari (' + pendingOps.length + ')</strong>' +
-              '<button type="button" class="btn btn-ghost" style="padding:3px 9px; font-size:0.76rem;" onclick="setView(\'mgr_docs_reg\')">Apri scheda</button>' +
+              '<button type="button" class="btn btn-ghost" style="padding:3px 9px; font-size:0.76rem;" onclick="setView(\'mgr_docs_reg\')">Vedi tutti</button>' +
             '</div>' +
             (!pendingOps.length
               ? '<div style="font-size:0.85rem;">Nessun nuovo affidatario in attesa di approvazione.</div>'
@@ -2817,18 +2824,18 @@ function renderOperatorHoursSummaryCard() {
               '</span>' +
             '</button>' +
 
-            '<button type="button" class="big-btn mgr-card" onclick="setView(\'mgr_docs_reg\')">' +
-              '<span class="big-icon">📂</span>' +
-              '<span>' +
-                '<span class="big-label">Registrazioni &amp; Documenti Tribunale (' + pendingCount + ' in attesa)</span>' +
-                '<span class="big-hint">Dati affidatari, approvazione richieste e archivio documenti tribunale riservato ai Responsabili</span>' +
-              '</span>' +
-            '</button>' +
             '<button type="button" class="big-btn rules" onclick="setView(\'mgr_doses\')">' +
               '<span class="big-icon">🥣</span>' +
               '<span>' +
                 '<span class="big-label">Gestione dosi giro (Standard / Estate)</span>' +
                 '<span class="big-hint">Modifica i testi delle postazioni 1°–9° mostrati sotto la mappa PDF giro</span>' +
+              '</span>' +
+            '</button>' +
+            '<button type="button" class="big-btn mgr-card" onclick="setView(\'mgr_docs_reg\')">' +
+              '<span class="big-icon">📂</span>' +
+              '<span>' +
+                '<span class="big-label">Registrazioni &amp; Documenti Tribunale (' + pendingCount + ' in attesa)</span>' +
+                '<span class="big-hint">Dati affidatari, approvazione richieste e archivio documenti tribunale riservato ai Responsabili</span>' +
               '</span>' +
             '</button>' +
           '</section>';
@@ -3150,7 +3157,8 @@ function renderOperatorHoursSummaryCard() {
                         : '<div style="display:flex; flex-wrap:wrap; gap:6px;">' +
                             affidati.map(function(a) {
                               const ua = getUserById(a.userId);
-                              return '<span class="badge affidato-highlight">' + escapeHtml(ua ? ua.name : "Affidatario") + ' • ' + escapeHtml(a.status) + '</span>';
+                              const affBadgeCls = a.status === "Confermato" ? "ok" : "warn";
+                              return '<span class="badge ' + affBadgeCls + '" style="font-weight:900;">' + escapeHtml(ua ? ua.name : "Affidatario") + ' • ' + escapeHtml(a.status) + '</span>';
                             }).join("") +
                           '</div>') +
                     '</div>' +
@@ -3779,7 +3787,7 @@ function renderOperatorHoursSummaryCard() {
       let contentHtml = "";
       if (state.rulesTab === "map") {
         contentHtml = '<div class="card">' +
-          '<div class="item-top"><h2 class="card-title" style="margin:0;">Mappa reale percorso cibo (tocca i numeri 1°–9° o Giro Interno)</h2><span class="badge">Profilo dosi: ' + (state.dosingSeason === "summer" ? "Estate" : "Standard") + '</span></div>' +
+          '<div class="item-top"><h2 class="card-title" style="margin:0;">Mappa reale percorso cibo (tocca i numeri 1°–9° o Giro Interno)</h2><div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;"><span class="badge">Profilo dosi: ' + (state.dosingSeason === "summer" ? "Estate" : "Standard") + '</span>' + (state.cameFromDoses ? '<button type="button" class="btn btn-ghost" style="padding:4px 10px; font-size:0.78rem;" onclick="state.cameFromDoses=false; setView(\'mgr_doses\');">Chiudi mappa</button>' : '') + '</div></div>' +
           '<div class="pdf-map-container">' +
             '<img class="pdf-map-img" src="' + MAP_IMAGE_SRC + '" alt="Mappa reale percorso cibo Forte Marghera" />' +
             STOPS.map(function(stop) {
@@ -3859,17 +3867,17 @@ function renderOperatorHoursSummaryCard() {
           '<h2 class="card-title" style="margin:0;">Gestione dosi &amp; postazioni giro</h2>' +
           '<button type="button" class="btn btn-home" onclick="setView(\'home\')">← Home</button>' +
         '</div>' +
-        '<p style="font-size:0.86rem; color:var(--muted); margin:4px 0 12px;">Scegli il profilo stagionale (Standard o Estate) e personalizza il testo che appare sotto la mappa nella sezione <strong>Mappa PDF giro</strong>.</p>' +
+        '<p style="font-size:0.86rem; color:var(--muted); margin:4px 0 12px;">Personalizza ogni postazione (1°–9°) in base al profilo <strong>Standard</strong> o <strong>Estate</strong>. Ogni postazione mantiene il proprio testo dedicato sotto la <strong>Mappa PDF giro</strong>.</p>' +
 
         '<div class="row-actions" style="margin-top:0; margin-bottom:12px;">' +
           '<button type="button" class="btn ' + (season === "standard" ? "btn-sage" : "btn-ghost") + '" onclick="setDosingSeason(\'standard\')">Profilo Standard</button>' +
-          '<button type="button" class="btn ' + (season === "summer" ? "btn-terra" : "btn-ghost") + '" onclick="setDosingSeason(\'summer\')">Profilo Estate (es. 1/2 vasetto)</button>' +
+          '<button type="button" class="btn ' + (season === "summer" ? "btn-terra" : "btn-ghost") + '" onclick="setDosingSeason(\'summer\')">Profilo Estate</button>' +
           '<button type="button" class="btn btn-ghost" onclick="resetSeasonStopTasks()">Ripristina predefiniti</button>' +
         '</div>' +
 
         '<form class="form-grid" onsubmit="updateStopTaskText(event)">' +
           '<div>' +
-            '<label for="doseStopId">Postazione da modificare (profilo attivo: ' + (season === "summer" ? "Estate" : "Standard") + ')</label>' +
+            '<label for="doseStopId">Postazione da personalizzare (profilo attivo: ' + (season === "summer" ? "Estate" : "Standard") + ')</label>' +
             '<select id="doseStopId" onchange="selectStop(this.value)">' +
               editableStops.map(function(s) {
                 return '<option value="' + s.id + '"' + (s.id === previewStop.id ? ' selected' : '') + '>' +
@@ -3879,24 +3887,28 @@ function renderOperatorHoursSummaryCard() {
             '</select>' +
           '</div>' +
           '<div>' +
-            '<label for="doseTaskText">Testo mostrato sotto la mappa per questa postazione</label>' +
+            '<label for="doseTaskText">Testo dedicato per ' + escapeHtml(previewStop.code + " — " + previewStop.name) + '</label>' +
             '<textarea id="doseTaskText" rows="3" required>' + escapeHtml(currentPreviewText) + '</textarea>' +
           '</div>' +
           '<div class="row-actions" style="margin-top:4px;">' +
-            '<button type="submit" class="btn btn-plum">Salva testo postazione</button>' +
-            '<button type="button" class="btn btn-sky" onclick="state.rulesTab=\'map\'; setView(\'rules\');">Apri Mappa PDF giro</button>' +
+            '<button type="submit" class="btn btn-plum">Salva questa postazione</button>' +
+            '<button type="button" class="btn btn-sky" onclick="state.rulesTab=\'map\'; state.cameFromDoses=true; setView(\'rules\');">Apri mappa</button>' +
           '</div>' +
         '</form>' +
       '</div>' +
 
       '<div class="card">' +
-        '<h3 class="card-title">Riepilogo testi postazioni — Profilo ' + (season === "summer" ? "Estate" : "Standard") + '</h3>' +
+        '<h3 class="card-title">Singole postazioni — Profilo ' + (season === "summer" ? "Estate" : "Standard") + ' (tocca per modificare una postazione)</h3>' +
         '<div class="item-list">' +
           editableStops.map(function(s) {
-            return '<div class="item-box">' +
+            const isSel = s.id === previewStop.id;
+            return '<div class="item-box" style="' + (isSel ? 'border-color:var(--plum); background:#FAF8FF;' : '') + '">' +
               '<div class="item-top">' +
                 '<strong>' + escapeHtml(s.code + " — " + s.name) + '</strong>' +
-                '<span class="badge ' + (s.noWet ? "warn" : "") + '">' + (s.noWet ? "NO UMIDO" : escapeHtml(s.area)) + '</span>' +
+                '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+                  '<span class="badge ' + (s.noWet ? "warn" : "") + '">' + (s.noWet ? "NO UMIDO" : escapeHtml(s.area)) + '</span>' +
+                  '<button type="button" class="btn btn-ghost" style="padding:4px 10px; font-size:0.78rem;" onclick="selectStop(\'' + s.id + '\')">Modifica</button>' +
+                '</div>' +
               '</div>' +
               '<div style="font-size:0.88rem;">' + escapeHtml(getStopTasksText(s)) + '</div>' +
             '</div>';
