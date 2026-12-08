@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#3D6E5D" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ENPApp" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <title>Gestione Forte Marghera &amp; Giro • ENPA</title>
   <style>
     :root {
@@ -1342,157 +1349,14 @@
             notes: "Volontario"
           }
         ],
-        // Documenti riservati esclusivamente ai Responsabili (Simonetta e Luisa)
-        courtDocuments: [
-          {
-            id: "doc_trib_1",
-            title: "Ordinanza Tribunale — Affidamento Flavio (200h)",
-            operatorName: "Flavio",
-            fileName: "ordinanza_tribunale_flavio_esempio.txt",
-            uploadedAt: "01/12/2026",
-            uploadedBy: "Simonetta",
-            summary: "DOCUMENTO DI ESEMPIO RISERVATO RESPONSABILI\nEnte: ENPA - Sezione Forte Marghera\nOperatore: Flavio\nMonte ore assegnato: 200 ore\nFascia oraria indicativa: 09:00-13:00 / 15:00-19:00\nNote: Riservato esclusivamente a Simonetta e Luisa."
-          },
-          {
-            id: "doc_trib_2",
-            title: "Prospetto Ore & Richiesta Lorenzo Gallo (160h)",
-            operatorName: "Lorenzo Gallo",
-            fileName: "prospetto_lorenzo_gallo_esempio.txt",
-            uploadedAt: "07/12/2026",
-            uploadedBy: "Luisa",
-            summary: "DOCUMENTO DI ESEMPIO RISERVATO RESPONSABILI\nRichiesta registrazione affidatario: Lorenzo Gallo\nMonte ore proposto: 160 ore\nStato pratica: In attesa di approvazione da parte dei Responsabili."
-          }
-        ],
-        notifications: [
-          {
-            id: "n_shift_flavio",
-            toUserId: "u_flavio",
-            type: "shift_confirm",
-            shiftId: "s_2026_12_06",
-            text: "Turno assegnato il 06/12/2026 (09:00 – 13:00, 4h). Conferma o segnala modifica.",
-            date: "Oggi",
-            read: false
-          },
-          {
-            id: "n_maint_flavio",
-            toUserId: "u_flavio",
-            type: "maint_accept",
-            maintId: "m_flavio_1",
-            text: "Nuova manutenzione assegnata: \"Riparazione rete recinto esterno\". Accetta l'incarico.",
-            date: "Oggi",
-            read: false
-          },
-          {
-            id: "n_maint_giulia",
-            toUserId: "u_giulia",
-            type: "maint_accept",
-            maintId: "m_giulia_1",
-            text: "Nuova manutenzione assegnata: \"Sostituzione ciotole rovinate Rifugio secondario\". Accetta l'incarico.",
-            date: "Oggi",
-            read: false
-          },
-          {
-            id: "n_maint_matteo",
-            toUserId: "u_matteo",
-            type: "maint_accept",
-            maintId: "m_matteo_1",
-            text: "Nuova manutenzione assegnata: \"Ripristino chiusura cancello recinto\". Accetta l'incarico.",
-            date: "Oggi",
-            read: false
-          },
-          {
-            id: "n_vol_anna",
-            toUserId: "u_vol_anna",
-            type: "shift_confirm",
-            shiftId: "sv_10_1",
-            text: "Turno volontario assegnato il 10/12/2026 (15:00 – 19:00, 4h). Conferma o segnala modifica.",
-            date: "Oggi",
-            read: false
-          }
-        ],
-        maintenances: [
-          {
-            id: "m_flavio_1",
-            title: "Riparazione rete recinto esterno",
-            priority: "Alta",
-            materials: "Rete zincata, fascette, pinza",
-            assignedToUserId: "u_flavio",
-            status: "In attesa accettazione",
-            expenseAmount: "18.50",
-            workMedia: [
-              { type: "image", name: "rete_recinto_esterno.jpg", dataUrl: SAMPLE_WORK_RETE }
-            ],
-            expenseMedia: [
-              { type: "image", name: "scontrino_ferramenta_18_50.jpg", dataUrl: SAMPLE_REC_1 }
-            ],
-            note: "Tratto verso l'ingresso principale (foto lavoro e scontrino già allegati)"
-          },
-          {
-            id: "m_flavio_2",
-            title: "Pulizia grondaie tettoia carrello",
-            priority: "Media",
-            materials: "Spazzola, guanti, secchio",
-            assignedToUserId: "u_flavio",
-            status: "Accettata",
-            expenseAmount: "7.20",
-            workMedia: [],
-            expenseMedia: [],
-            note: "Da svolgere durante il giro"
-          },
-          {
-            id: "m_giulia_1",
-            title: "Sostituzione ciotole rovinate Rifugio secondario",
-            priority: "Media",
-            materials: "Ciotole inox/plastica dura",
-            assignedToUserId: "u_giulia",
-            status: "In attesa accettazione",
-            expenseAmount: "12.00",
-            workMedia: [],
-            expenseMedia: [
-              { type: "image", name: "scontrino_ciotole_12_00.jpg", dataUrl: SAMPLE_REC_2 }
-            ],
-            note: "Controllare postazioni 1 e 2"
-          },
-          {
-            id: "m_matteo_1",
-            title: "Ripristino chiusura cancello recinto",
-            priority: "Alta",
-            materials: "Lucchetto, olio lubrificante, catenaccio",
-            assignedToUserId: "u_matteo",
-            status: "In attesa accettazione",
-            expenseAmount: "9.80",
-            workMedia: [],
-            expenseMedia: [],
-            note: "Verifica chiusura sicura a fine giro"
-          },
-          {
-            id: "m_chiara_1",
-            title: "Riordino coperte e controlli cucce Rifugio primario",
-            priority: "Bassa",
-            materials: "Coperte pulite asciutte",
-            assignedToUserId: "u_chiara",
-            status: "Accettata",
-            expenseAmount: "5.50",
-            workMedia: [
-              { type: "image", name: "cucce_rifugio_primario.jpg", dataUrl: SAMPLE_WORK_CUCCIA }
-            ],
-            expenseMedia: [],
-            note: "Postazioni 3–6"
-          },
-          {
-            id: "m_paolo_1",
-            title: "Sistemazione zona rifiuti parcheggio e cartelli",
-            priority: "Media",
-            materials: "Fascette, nastro, sacchi differenziata",
-            assignedToUserId: "u_paolo",
-            status: "Completato",
-            expenseAmount: "6.40",
-            workMedia: [],
-            expenseMedia: [],
-            note: "Secco, umido, carta, lattine"
-          }
-        ],
-        shifts: buildInitialShifts()
+        courtDocuments: [],
+        notifications: [],
+        activityLog: [],
+        appChangeRequests: [],
+        maintenances: [],
+        shifts: []
+      };
+    }
       };
     }
 
@@ -1701,7 +1565,7 @@
         });
       }
 
-      if (Array.isArray(tablesData.shifts) && tablesData.shifts.length) {
+      if (Array.isArray(tablesData.shifts)) {
         next.shifts = tablesData.shifts.map(function(row) {
           return {
             id: row.id,
@@ -1719,7 +1583,7 @@
         });
       }
 
-      if (Array.isArray(tablesData.maintenances) && tablesData.maintenances.length) {
+      if (Array.isArray(tablesData.maintenances)) {
         next.maintenances = tablesData.maintenances.map(function(row) {
           return {
             id: row.id,
@@ -1904,7 +1768,8 @@
         const hasRemoteData =
           (Array.isArray(tablesData.users) && tablesData.users.length > 0) ||
           (Array.isArray(tablesData.shifts) && tablesData.shifts.length > 0) ||
-          (Array.isArray(tablesData.maintenances) && tablesData.maintenances.length > 0);
+          (Array.isArray(tablesData.maintenances) && tablesData.maintenances.length > 0) ||
+          (Array.isArray(tablesData.app_meta) && tablesData.app_meta.length > 0);
 
         if (hasRemoteData) {
           state = applySupabaseRowsToState(state, tablesData);
@@ -1924,6 +1789,38 @@
       }
     }
 
+
+        async function resetOperationalDataKeepingUsers() {
+      state.shifts = [];
+      state.maintenances = [];
+      state.notifications = [];
+      state.activityLog = [];
+      state.courtDocuments = [];
+      state.appChangeRequests = [];
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      render();
+      if (supabaseSyncMeta.enabled && ENPAPP_SUPABASE_CONFIG.url && ENPAPP_SUPABASE_CONFIG.publishableKey) {
+        const tablesToClear = ["shifts", "maintenances", "notifications", "shift_activity_log", "court_documents", "app_requests", "app_meta"];
+        try {
+          for (let i = 0; i < tablesToClear.length; i++) {
+            const tbl = tablesToClear[i];
+            const pk = (tbl === "app_meta") ? "key=neq.__none__" : "id=neq.__none__";
+            await fetch(ENPAPP_SUPABASE_CONFIG.url + "/rest/v1/" + tbl + "?" + pk, {
+              method: "DELETE",
+              headers: supabaseHeaders("return=minimal")
+            });
+          }
+          await upsertTableRows("users", mapStateToSupabasePayload(state).usersRows, "id");
+          supabaseSyncMeta.lastSyncedAt = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          supabaseSyncMeta.statusText = "Reset pulito completato (" + supabaseSyncMeta.lastSyncedAt + ")";
+          render();
+        } catch (err) {
+          console.warn("Errore reset remoto Supabase:", err);
+        }
+      }
+    }
 
     function saveState() {
       try {
@@ -4860,6 +4757,16 @@ function render() {
 
     render();
     syncFromSupabaseOnStartup();
+  </script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function() {
+        navigator.serviceWorker.register("/enpapp/sw.js").catch(function(err) {
+          console.warn("Registrazione Service Worker non riuscita:", err);
+        });
+      });
+    }
   </script>
 </body>
 </html>
