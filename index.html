@@ -1193,6 +1193,7 @@
         registrationModalOpen: false,
         registrationSubmitted: false,
         noticeBoardHidden: false,
+        appReqSectionOpen: false,
         filterDocOperator: "",
         users: [
           {
@@ -1504,6 +1505,7 @@
         if (typeof merged.registrationModalOpen !== "boolean") merged.registrationModalOpen = false;
         if (typeof merged.registrationSubmitted !== "boolean") merged.registrationSubmitted = false;
         if (typeof merged.noticeBoardHidden !== "boolean") merged.noticeBoardHidden = false;
+      if (typeof merged.appReqSectionOpen !== "boolean") merged.appReqSectionOpen = false;
         if (typeof merged.filterDocOperator !== "string") merged.filterDocOperator = "";
         if (typeof merged.selectedDocUserId !== "string") merged.selectedDocUserId = "";
         if (typeof merged.dosingSeason !== "string") merged.dosingSeason = "standard";
@@ -1995,26 +1997,54 @@ function setView(view) {
       render();
     }
 
+    function formatNowStamp() {
+      const d = new Date();
+      const dd = String(d.getDate()).padStart(2, "0");
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yyyy = d.getFullYear();
+      const hh = String(d.getHours()).padStart(2, "0");
+      const min = String(d.getMinutes()).padStart(2, "0");
+      return dd + "/" + mm + "/" + yyyy + " " + hh + ":" + min;
+    }
+
+    function resolveRemindersForUser(userId, shiftDateStr) {
+      if (!Array.isArray(state.shiftActivityLog)) {
+        state.shiftActivityLog = [];
+        return;
+      }
+      state.shiftActivityLog = state.shiftActivityLog.filter(function(ev) {
+        if (!ev || ev.kind !== "Sollecito inviato") return true;
+        if (ev.resolved) return false;
+        if (ev.operatorId && ev.operatorId !== userId) return true;
+        if (ev.dateStr && shiftDateStr && ev.dateStr !== shiftDateStr) return true;
+        return false;
+      });
+    }
+
     function sendHoursReminderToOperator(userId, specificDateStr) {
       const op = getUserById(userId);
       if (!op) return;
       const dateDetail = specificDateStr ? (" per la giornata del " + formatShortDate(specificDateStr)) : "";
+      const stamp = formatNowStamp();
       if (!Array.isArray(state.shiftActivityLog)) {
         state.shiftActivityLog = [];
       }
       state.shiftActivityLog.unshift({
         id: "act_rem_" + Date.now(),
         kind: "Sollecito inviato",
+        operatorId: userId,
         operatorName: op.name,
+        dateStr: specificDateStr || "",
+        resolved: false,
         detail: "Sollecito conferma ore" + dateDetail + " inviato a " + op.name + ".",
-        date: "Adesso"
+        date: stamp
       });
       state.notifications.unshift({
         id: "n_rem_" + Date.now(),
         toUserId: userId,
         type: "info",
         text: "Sollecito dai responsabili: per favore accetta/conferma le tue ore" + dateDetail + ".",
-        date: "Adesso",
+        date: stamp,
         read: false
       });
       alert("Sollecito inviato a " + op.name + dateDetail + ".");
@@ -2048,15 +2078,19 @@ function setView(view) {
       });
 
       if (targetShift) {
+        resolveRemindersForUser(targetShift.userId, targetShift.date);
         if (!Array.isArray(state.shiftActivityLog)) {
           state.shiftActivityLog = [];
         }
         state.shiftActivityLog.unshift({
           id: "act_ok_" + Date.now(),
           kind: "Turno accettato",
+          operatorId: targetShift.userId,
           operatorName: opName,
+          dateStr: targetShift.date || "",
+          resolved: true,
           detail: opName + " ha confermato/accettato il turno del " + formatShortDate(targetShift.date) + " (" + (targetShift.hours || 0) + "h).",
-          date: "Adesso"
+          date: formatNowStamp()
         });
 
         ["u_simonetta", "u_luisa"].forEach(function(mgrId, idx) {
@@ -2459,7 +2493,8 @@ function setView(view) {
     }
 
     function statusBadgeClass(statusText) {
-      if (statusText === "Confermato" || statusText === "Completato" || statusText === "Approvato") {
+      const s = String(statusText || "").trim();
+      if (s === "Confermato" || s === "Completato" || s === "Approvato" || s === "Accettata") {
         return "ok";
       }
       return "warn";
@@ -2646,20 +2681,24 @@ function setView(view) {
                 }).join("")) +
           '</div>' +
 
-          '<div class="board-section board-maint">' +
-            '<div class="item-top" style="margin-bottom:4px;">' +
-              '<strong>Registro solleciti e conferme affidatari (' + ((Array.isArray(state.shiftActivityLog) ? state.shiftActivityLog.length : 0)) + ')</strong>' +
-              '<button type="button" class="btn btn-ghost" style="padding:3px 9px; font-size:0.76rem;" onclick="setView(\'mgr_hours\')">Apri monitor ore</button>' +
-            '</div>' +
-            (!(Array.isArray(state.shiftActivityLog) && state.shiftActivityLog.length)
-              ? '<div style="font-size:0.85rem;">Nessun sollecito o conferma recente registrata.</div>'
-              : state.shiftActivityLog.slice(0, 5).map(function(ev) {
-                  return '<div class="board-row">' +
-                    '<span>• <span class="badge ' + (ev.kind === "Turno accettato" ? "ok" : "warn") + '" style="padding:2px 7px; font-size:0.72rem;">' + escapeHtml(ev.kind) + '</span> ' + escapeHtml(ev.detail) + '</span>' +
-                    '<span style="font-size:0.76rem; color:var(--muted);">' + escapeHtml(ev.date) + '</span>' +
-                  '</div>';
-                }).join("")) +
-          '</div>' +
+          (function() {
+            const activeReminders = (Array.isArray(state.shiftActivityLog) ? state.shiftActivityLog : []).filter(function(ev) {
+              return ev && ev.kind === "Sollecito inviato" && !ev.resolved;
+            });
+            if (!activeReminders.length) return "";
+            return '<div class="board-section board-alert">' +
+              '<div class="item-top" style="margin-bottom:4px;">' +
+                '<strong>Solleciti in attesa di conferma (' + activeReminders.length + ')</strong>' +
+                '<button type="button" class="btn btn-ghost" style="padding:3px 9px; font-size:0.76rem;" onclick="setView(\'mgr_hours\')">Apri monitor ore</button>' +
+              '</div>' +
+              activeReminders.slice(0, 5).map(function(ev) {
+                return '<div class="board-row">' +
+                  '<span>• <span class="badge warn" style="padding:2px 7px; font-size:0.72rem;">Sollecito inviato</span> ' + escapeHtml(ev.detail) + '</span>' +
+                  '<span style="font-size:0.76rem; color:var(--muted);">' + escapeHtml(ev.date) + '</span>' +
+                '</div>';
+              }).join("") +
+            '</div>';
+          })() +
 
           '<div class="board-section board-pending">' +
             '<div class="item-top" style="margin-bottom:4px;">' +
@@ -3974,6 +4013,12 @@ function renderOperatorHoursSummaryCard() {
       '</div>';
     }
 
+    function toggleAppChangeRequestSection() {
+      state.appReqSectionOpen = !Boolean(state.appReqSectionOpen);
+      saveState();
+      render();
+    }
+
     function submitAppChangeRequest(event) {
       event.preventDefault();
       const titleEl = document.getElementById("appReqTitle");
@@ -3992,6 +4037,7 @@ function renderOperatorHoursSummaryCard() {
       const senderName = sender ? sender.name : "Utente";
       const zoneLabel = state.zone === "manager" ? "Responsabili" : (state.zone === "volunteer" ? "Volontari" : "Affidatari");
       const viewLabel = state.view || "home";
+      const sentAt = formatNowStamp();
 
       if (!Array.isArray(state.appChangeRequests)) {
         state.appChangeRequests = [];
@@ -4005,7 +4051,10 @@ function renderOperatorHoursSummaryCard() {
         fromUser: senderName,
         zone: zoneLabel,
         view: viewLabel,
-        date: "Adesso"
+        date: sentAt,
+        sentAt: sentAt,
+        replyDate: "",
+        replyText: ""
       };
       state.appChangeRequests.unshift(reqObj);
 
@@ -4014,21 +4063,55 @@ function renderOperatorHoursSummaryCard() {
         toUserId: "u_flavio",
         type: "app_request",
         text: "[Richiesta App • " + prio + "] da " + senderName + " (" + zoneLabel + " / " + viewLabel + "): " + title + " — " + desc,
-        date: "Adesso",
+        date: sentAt,
         read: false
       });
 
+      state.appReqSectionOpen = true;
       saveState();
       render();
       alert("Richiesta inviata! È arrivata una notifica a Flavio.");
     }
 
+    function saveAppChangeRequestReply(reqId) {
+      if (!Array.isArray(state.appChangeRequests)) return;
+      const noteEl = document.getElementById("appReplyNote_" + reqId);
+      const replyText = noteEl ? noteEl.value.trim() : "";
+      const replyStamp = formatNowStamp();
+      state.appChangeRequests = state.appChangeRequests.map(function(r) {
+        if (r.id !== reqId) return r;
+        return Object.assign({}, r, {
+          replyDate: replyStamp,
+          replyText: replyText || (r.replyText || "Risposta registrata")
+        });
+      });
+      saveState();
+      render();
+    }
+
     function renderAppChangeRequestBox() {
       const reqList = Array.isArray(state.appChangeRequests) ? state.appChangeRequests : [];
+      const isOpen = Boolean(state.appReqSectionOpen);
+
+      if (!isOpen) {
+        return '<div class="card" style="margin-top:16px; border-left:5px solid var(--sky);">' +
+          '<div class="item-top" style="margin:0;">' +
+            '<div>' +
+              '<h3 class="card-title" style="margin:0;">Richieste integrazioni / modifiche all\'app (notifica a Flavio)</h3>' +
+              '<div style="font-size:0.82rem; color:var(--muted); margin-top:2px;">Sezione chiusa • Richieste salvate: ' + reqList.length + '</div>' +
+            '</div>' +
+            '<button type="button" class="btn btn-sky" style="padding:7px 12px; font-size:0.84rem;" onclick="toggleAppChangeRequestSection()">Apri sezione</button>' +
+          '</div>' +
+        '</div>';
+      }
+
       return '<div class="card" style="margin-top:16px; border-left:5px solid var(--sky);">' +
         '<div class="item-top">' +
           '<h3 class="card-title" style="margin:0;">Richieste integrazioni / modifiche all\'app (notifica a Flavio)</h3>' +
-          '<span class="badge">Destinatario: Flavio</span>' +
+          '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">' +
+            '<span class="badge">Destinatario: Flavio</span>' +
+            '<button type="button" class="btn btn-ghost" style="padding:5px 10px; font-size:0.8rem;" onclick="toggleAppChangeRequestSection()">Chiudi sezione</button>' +
+          '</div>' +
         '</div>' +
         '<p style="font-size:0.85rem; color:var(--muted); margin:4px 0 10px;">Segnala qui migliorie, nuove funzioni o modifiche per l\'app: la notifica verrà inviata direttamente a <strong>Flavio</strong>.</p>' +
         '<form class="form-grid" onsubmit="submitAppChangeRequest(event)">' +
@@ -4056,14 +4139,25 @@ function renderOperatorHoursSummaryCard() {
         '</form>' +
         (reqList.length ? (
           '<div class="item-list" style="margin-top:12px;">' +
-            reqList.slice(0, 3).map(function(r) {
+            reqList.slice(0, 5).map(function(r) {
+              const sentLabel = r.sentAt || r.date || "Non indicata";
+              const replyLabel = r.replyDate ? r.replyDate : "In attesa di risposta";
               return '<div class="item-box" style="padding:10px 12px;">' +
                 '<div class="item-top">' +
                   '<strong>' + escapeHtml(r.title) + '</strong>' +
-                  '<span class="badge">' + escapeHtml(r.priority + " • " + r.date) + '</span>' +
+                  '<span class="badge">' + escapeHtml(r.priority) + '</span>' +
                 '</div>' +
                 '<div style="font-size:0.84rem; color:var(--ink);">' + escapeHtml(r.description) + '</div>' +
+                '<div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">' +
+                  '<strong>Data invio:</strong> ' + escapeHtml(sentLabel) + ' • ' +
+                  '<strong>Data risposta:</strong> ' + escapeHtml(replyLabel) +
+                '</div>' +
+                (r.replyText ? '<div style="font-size:0.8rem; color:var(--sage-dark, var(--ink)); margin-top:3px;"><strong>Risposta:</strong> ' + escapeHtml(r.replyText) + '</div>' : '') +
                 '<div style="font-size:0.76rem; color:var(--muted); margin-top:3px;">Da ' + escapeHtml(r.fromUser) + ' (' + escapeHtml(r.zone) + ')</div>' +
+                '<div class="row-actions" style="margin-top:6px;">' +
+                  '<input id="appReplyNote_' + escapeHtml(r.id) + '" type="text" placeholder="Nota / risposta..." value="' + escapeHtml(r.replyText || "") + '" style="width:auto; flex:1; min-width:160px; padding:5px 8px; font-size:0.8rem;" />' +
+                  '<button type="button" class="btn btn-ghost" style="padding:5px 9px; font-size:0.78rem;" onclick="saveAppChangeRequestReply('' + escapeHtml(r.id) + '')">Registra risposta</button>' +
+                '</div>' +
               '</div>';
             }).join("") +
           '</div>'
