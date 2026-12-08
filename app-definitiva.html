@@ -38,7 +38,7 @@
       background-color: #243834;
     }
 
-    .app { max-width: 1020px; margin: 0 auto; padding: 16px 14px 64px; }
+    .app { max-width: 1040px; margin: 0 auto; padding: 16px 14px 64px; }
 
     .topbar {
       display: flex;
@@ -205,6 +205,20 @@
       bucket: "enpapp-media"
     };
 
+    const supabaseSyncMeta = {
+      enabled: true,
+      lastSyncedAt: "",
+      statusText: "Locale + Supabase pronto",
+      pushTimer: null,
+      isSyncing: false
+    };
+
+    const aiAssistantUiState = {
+      open: true,
+      lastQuestion: "Come funzionano le aree Affidatari, Volontari e Responsabili?",
+      lastAnswer: "Ogni ruolo ha area e comandi separati: Affidatario (propri turni, accettazione manutenzioni assegnate, ore personali), Volontario (calendario volontari), Responsabile (calendario generale, assegnazione turni e manutenzioni, manutenzioni totali, monitoraggio ore, dosi, documenti e registrazioni)."
+    };
+
     const STOPS = [
       { id: "1", label: "1ª Postazione", name: "Ingresso / Piazzale iniziale", note: "Acqua fresca e dose standard crocchette." },
       { id: "2", label: "2ª Postazione", name: "Polveriera", note: "Controllo ciotole e acqua fresca." },
@@ -293,6 +307,25 @@
       };
     }
 
+    function clearOnlyEnteredData(st) {
+      const base = defaultState();
+      return Object.assign({}, base, {
+        users: Array.isArray(st.users) && st.users.length ? st.users : base.users,
+        currentUserId: st.currentUserId || base.currentUserId,
+        zone: st.zone || base.zone,
+        view: "home",
+        selectedMonth: st.selectedMonth || base.selectedMonth,
+        dosingSeason: st.dosingSeason || base.dosingSeason,
+        stopTasksBySeason: st.stopTasksBySeason || base.stopTasksBySeason,
+        shifts: [],
+        maintenances: [],
+        notifications: [],
+        activityLog: [],
+        courtDocuments: [],
+        appChangeRequests: []
+      });
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -308,12 +341,87 @@
 
     let state = loadState();
 
+    function supabaseHeaders(preferMode) {
+      const h = {
+        "apikey": ENPAPP_SUPABASE_CONFIG.publishableKey,
+        "Authorization": "Bearer " + ENPAPP_SUPABASE_CONFIG.publishableKey,
+        "Content-Type": "application/json"
+      };
+      if (preferMode) h["Prefer"] = preferMode;
+      return h;
+    }
+
+    async function pushStateToSupabase() {
+      if (!supabaseSyncMeta.enabled || !ENPAPP_SUPABASE_CONFIG.url || !ENPAPP_SUPABASE_CONFIG.publishableKey) return;
+      if (supabaseSyncMeta.isSyncing) return;
+      supabaseSyncMeta.isSyncing = true;
+      try {
+        const payload = {
+          users: (state.users || []).map(u => ({
+            id: String(u.id),
+            name: String(u.name || ""),
+            phone: String(u.phone || ""),
+            email: String(u.email || ""),
+            role: String(u.role || "Operatore"),
+            status: String(u.status || "Approvato"),
+            auto_approve_shifts: Boolean(u.autoApproveShifts),
+            court_total_hours: Number(u.courtTotalHours) || 0,
+            court_ref: String(u.courtRef || ""),
+            notes: String(u.notes || ""),
+            updated_at: new Date().toISOString()
+          })),
+          shifts: (state.shifts || []).map(s => ({
+            id: String(s.id),
+            shift_date: String(s.date || ""),
+            time_window: String(s.slot || ""),
+            hours: Number(s.hours) || 0,
+            user_id: s.userId ? String(s.userId) : null,
+            status: String(s.status || "In attesa"),
+            updated_at: new Date().toISOString()
+          })),
+          maintenances: (state.maintenances || []).map(m => ({
+            id: String(m.id),
+            title: String(m.title || ""),
+            status: String(m.status || "Aperta"),
+            assigned_to_user_id: m.assignedToUserId ? String(m.assignedToUserId) : null,
+            expense_amount: parseFloat(String(m.expenseAmount || "0").replace(",", ".")) || 0,
+            notes: String(m.note || ""),
+            updated_at: new Date().toISOString()
+          }))
+        };
+
+        for (const tbl of ["users", "shifts", "maintenances"]) {
+          const rows = payload[tbl];
+          if (!rows.length) continue;
+          const res = await fetch(ENPAPP_SUPABASE_CONFIG.url + "/rest/v1/" + tbl + "?on_conflict=id", {
+            method: "POST",
+            headers: supabaseHeaders("resolution=merge-duplicates,return=minimal"),
+            body: JSON.stringify(rows)
+          });
+          if (!res.ok) throw new Error(tbl + " (" + res.status + ")");
+        }
+        supabaseSyncMeta.lastSyncedAt = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        supabaseSyncMeta.statusText = "Sincronizzato con Supabase (" + supabaseSyncMeta.lastSyncedAt + ")";
+      } catch (err) {
+        supabaseSyncMeta.statusText = "Locale attivo (sync Supabase in attesa)";
+      } finally {
+        supabaseSyncMeta.isSyncing = false;
+      }
+    }
+
+    function scheduleSupabasePush() {
+      if (!supabaseSyncMeta.enabled) return;
+      if (supabaseSyncMeta.pushTimer) clearTimeout(supabaseSyncMeta.pushTimer);
+      supabaseSyncMeta.pushTimer = setTimeout(pushStateToSupabase, 350);
+    }
+
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
         console.warn("Salvataggio locale non riuscito:", e);
       }
+      scheduleSupabasePush();
     }
 
     function getCurrentUser() {
@@ -326,6 +434,10 @@
 
     function isManager(u) {
       return u && u.role === "Responsabile";
+    }
+
+    function isVolunteer(u) {
+      return u && u.role === "Volontario";
     }
 
     function escapeHtml(str) {
@@ -346,6 +458,10 @@
       const u = getCurrentUser();
       if (z === "manager" && !isManager(u)) {
         alert("Accesso riservato ai Responsabili.");
+        return;
+      }
+      if (z === "operator" && isVolunteer(u)) {
+        alert("Area dedicata ad Affidatari e Responsabili.");
         return;
       }
       state.zone = z;
@@ -382,27 +498,53 @@
       render();
     }
 
+    function toggleAiAssistant() {
+      aiAssistantUiState.open = !aiAssistantUiState.open;
+      render();
+    }
+
+    function askAiGuide(qOrInputId) {
+      let q = qOrInputId;
+      const el = document.getElementById(qOrInputId);
+      if (el) q = el.value.trim();
+      if (!q) q = "Come funziona ENPApp?";
+      aiAssistantUiState.lastQuestion = q;
+      const low = q.toLowerCase();
+      if (low.indexOf("umido") !== -1 || low.indexOf("postazion") !== -1) {
+        aiAssistantUiState.lastAnswer = "Postazioni 3ª (Zona sud / fossato) e 8ª (Enel alta collina): SOLO SECCO / NO UMIDO. Carrello caricato in ordine inverso (9ª -> 1ª).";
+      } else if (low.indexOf("spes") !== -1 || low.indexOf("manutenz") !== -1) {
+        aiAssistantUiState.lastAnswer = "L'Affidatario vede solo le manutenzioni assegnate a sé e può accettarle o far avanzare lo stato; i Responsabili gestiscono assegnazioni e manutenzioni totali con riepilogo spese.";
+      } else if (low.indexOf("ore") !== -1 || low.indexOf("turn") !== -1) {
+        aiAssistantUiState.lastAnswer = "L'Affidatario vede i propri turni e il proprio riepilogo ore; i Responsabili gestiscono calendario generale, assegnazione turni, conferme e monitoraggio ore.";
+      } else {
+        aiAssistantUiState.lastAnswer = "Sezione Affidatari, Sezione Volontari e Sezione Responsabili restano distinte, con salvataggio locale e sincronizzazione Supabase.";
+      }
+      render();
+    }
+
     function addShift(e) {
       e.preventDefault();
       const date = document.getElementById("sDate").value;
       const slot = document.getElementById("sSlot").value.trim() || "Giro mattina";
-      const userId = document.getElementById("sUserId").value || state.currentUserId;
+      const targetUserId = state.zone === "manager" && document.getElementById("sUserId")
+        ? document.getElementById("sUserId").value
+        : state.currentUserId;
       const hours = parseFloat(document.getElementById("sHours").value) || 2;
       if (!date) return;
-      const u = getUserById(userId);
+      const u = getUserById(targetUserId);
       const autoOk = !!(u && u.autoApproveShifts);
       state.shifts.unshift({
         id: "sh_" + Date.now(),
         date,
         slot,
-        userId,
+        userId: targetUserId,
         hours,
         status: autoOk ? "Confermato" : "In attesa",
         createdAt: new Date().toISOString()
       });
       state.notifications.unshift({
         id: "n_" + Date.now(),
-        toUserId: userId,
+        toUserId: targetUserId,
         text: "Turno " + date + " (" + slot + ", " + hours + "h) registrato.",
         read: false
       });
@@ -419,11 +561,23 @@
       }
     }
 
+    function sendReminder(userId) {
+      const u = getUserById(userId);
+      state.notifications.unshift({
+        id: "rem_" + Date.now(),
+        toUserId: userId,
+        text: "Sollecito conferma turno / ore per " + (u ? u.name : userId) + ".",
+        read: false
+      });
+      saveState();
+      render();
+    }
+
     function addMaintenance(e) {
       e.preventDefault();
       const title = document.getElementById("mTitle").value.trim();
       const priority = document.getElementById("mPriority").value;
-      const assignedToUserId = document.getElementById("mAssignee").value || "";
+      const assignedToUserId = document.getElementById("mAssignee") ? (document.getElementById("mAssignee").value || "") : state.currentUserId;
       const expenseAmount = document.getElementById("mExpense").value.trim() || "0.00";
       const note = document.getElementById("mNote").value.trim();
       if (!title) return;
@@ -491,21 +645,52 @@
       render();
     }
 
-    function resetCleanState() {
-      localStorage.removeItem(STORAGE_KEY);
-      state = defaultState();
-      saveState();
+    function clearEnteredDataOnly() {
+      state = clearOnlyEnteredData(state);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       render();
+    }
+
+    function renderAiAssistantBox() {
+      if (!aiAssistantUiState.open) {
+        return `<div class="card"><button type="button" class="btn btn-ghost" onclick="toggleAiAssistant()">🤖 Apri Assistente AI Guida ENPApp</button></div>`;
+      }
+      const presets = [
+        "Come funzionano le aree Affidatari, Volontari e Responsabili?",
+        "Quali postazioni hanno NO UMIDO?",
+        "Come si gestiscono manutenzioni e spese?"
+      ];
+      return `
+        <section class="card">
+          <div class="item-top">
+            <div>
+              <h3 class="card-title" style="margin:0; color:var(--sage-dark);">🤖 Assistente AI Guida ENPApp</h3>
+              <div style="font-size:0.78rem; color:var(--muted);">Stato dati: ${escapeHtml(supabaseSyncMeta.statusText)}</div>
+            </div>
+            <button type="button" class="btn btn-ghost" onclick="toggleAiAssistant()">Chiudi</button>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+            ${presets.map(p => `<button type="button" class="btn btn-ghost" onclick="askAiGuide('${escapeHtml(p).replace(/'/g, "&#39;")}')">${escapeHtml(p)}</button>`).join("")}
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+            <input id="aiCustomInput" type="text" placeholder="Scrivi una domanda sull'app..." value="${escapeHtml(aiAssistantUiState.lastQuestion)}" style="flex:1 1 220px; margin:0;" />
+            <button type="button" class="btn btn-sage" onclick="askAiGuide('aiCustomInput')">Spiega</button>
+          </div>
+          <div class="doc-preview">${escapeHtml(aiAssistantUiState.lastAnswer)}</div>
+        </section>
+      `;
     }
 
     function renderTopbar() {
       const u = getCurrentUser();
-      const unreadCount = state.notifications.filter(n => n.toUserId === u.id && !n.read).length;
+      const canOp = !isVolunteer(u);
+      const canVol = isVolunteer(u) || isManager(u);
+      const canMgr = isManager(u);
       return `
         <header class="topbar">
           <div>
             <h1 class="brand-title">Forte Marghera • Gestione &amp; Giro</h1>
-            <p class="brand-sub">Utente attivo: <strong>${escapeHtml(u.name)}</strong> (${escapeHtml(u.role)}) • Notifiche non lette: <strong>${unreadCount}</strong></p>
+            <p class="brand-sub">Utente attivo: <strong>${escapeHtml(u.name)}</strong> (${escapeHtml(u.role)})</p>
           </div>
           <div class="top-actions">
             <span class="enpa-badge">ENPA</span>
@@ -516,9 +701,9 @@
           </div>
         </header>
         <div class="zone-switcher">
-          <button type="button" class="zone-btn ${state.zone === "operator" ? "active-op" : ""}" onclick="setZone('operator')">Sezione Affidatari</button>
-          <button type="button" class="zone-btn ${state.zone === "volunteer" ? "active-vol" : ""}" onclick="setZone('volunteer')">Sezione Volontari</button>
-          <button type="button" class="zone-btn ${state.zone === "manager" ? "active-mgr" : ""} ${!isManager(u) ? "locked" : ""}" onclick="setZone('manager')">Sezione Responsabili</button>
+          <button type="button" class="zone-btn ${state.zone === "operator" ? "active-op" : ""} ${!canOp ? "locked" : ""}" onclick="setZone('operator')">Sezione Affidatari</button>
+          <button type="button" class="zone-btn ${state.zone === "volunteer" ? "active-vol" : ""} ${!canVol ? "locked" : ""}" onclick="setZone('volunteer')">Sezione Volontari</button>
+          <button type="button" class="zone-btn ${state.zone === "manager" ? "active-mgr" : ""} ${!canMgr ? "locked" : ""}" onclick="setZone('manager')">Sezione Responsabili</button>
         </div>
       `;
     }
@@ -527,20 +712,55 @@
       if (state.noticeBoardHidden) {
         return `<div class="card"><button type="button" class="btn btn-ghost" onclick="toggleBoard()">Mostra bacheca in alto</button></div>`;
       }
-      const openMaint = state.maintenances.filter(m => m.status !== "Completato");
-      const pendingShifts = state.shifts.filter(s => s.status !== "Confermato");
+      const u = getCurrentUser();
+      if (state.zone === "manager" && isManager(u)) {
+        const pendingShifts = state.shifts.filter(s => s.status !== "Confermato");
+        const openMaint = state.maintenances.filter(m => m.status !== "Completato");
+        return `
+          <div class="card">
+            <div class="item-top">
+              <h2 class="card-title" style="margin:0;">Bacheca Responsabili</h2>
+              <button type="button" class="btn btn-ghost" onclick="toggleBoard()">Nascondi</button>
+            </div>
+            <div class="board-section board-alert">
+              <div class="board-row">
+                <span>Turni da verificare/confermare: <strong>${pendingShifts.length}</strong></span>
+                <span>Manutenzioni aperte: <strong>${openMaint.length}</strong></span>
+                <span>Documenti tribunale: <strong>${state.courtDocuments.length}</strong></span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      if (state.zone === "volunteer") {
+        const myVolShifts = state.shifts.filter(s => s.userId === u.id);
+        return `
+          <div class="card">
+            <div class="item-top">
+              <h2 class="card-title" style="margin:0;">Bacheca Volontari</h2>
+              <button type="button" class="btn btn-ghost" onclick="toggleBoard()">Nascondi</button>
+            </div>
+            <div class="board-section">
+              <div class="board-row">
+                <span>I tuoi turni registrati: <strong>${myVolShifts.length}</strong></span>
+                <span>Area dedicata senza monte ore tribunale</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      const myShifts = state.shifts.filter(s => s.userId === u.id);
+      const myMaint = state.maintenances.filter(m => m.assignedToUserId === u.id && m.status !== "Completato");
       return `
         <div class="card">
           <div class="item-top">
-            <h2 class="card-title" style="margin:0;">Bacheca in evidenza (${escapeHtml(state.zone)})</h2>
+            <h2 class="card-title" style="margin:0;">Bacheca Affidatario</h2>
             <button type="button" class="btn btn-ghost" onclick="toggleBoard()">Nascondi</button>
           </div>
-          <div class="board-section board-alert">
-            <strong>Stato operativo:</strong>
+          <div class="board-section">
             <div class="board-row">
-              <span>Turni da confermare: <strong>${pendingShifts.length}</strong></span>
-              <span>Manutenzioni aperte: <strong>${openMaint.length}</strong></span>
-              <span>Documenti archivio: <strong>${state.courtDocuments.length}</strong></span>
+              <span>I tuoi turni: <strong>${myShifts.length}</strong></span>
+              <span>Manutenzioni assegnate a te: <strong>${myMaint.length}</strong></span>
             </div>
           </div>
         </div>
@@ -549,45 +769,94 @@
 
     function renderHome() {
       const u = getCurrentUser();
-      const mgr = isManager(u) && state.zone === "manager";
+      if (state.zone === "manager" && isManager(u)) {
+        return `
+          ${renderBoard()}
+          <div class="big-grid">
+            <button type="button" class="big-btn" onclick="setView('mgr_shifts')">
+              <span class="big-icon">📅</span>
+              <span><span class="big-label">Calendario &amp; Assegnazione Turni (${state.shifts.length})</span><span class="big-hint">Gestione generale turni, conferme e solleciti</span></span>
+            </button>
+            <button type="button" class="big-btn" onclick="setView('mgr_maint')">
+              <span class="big-icon">🛠️</span>
+              <span><span class="big-label">Assegnazione &amp; Manutenzioni Totali (${state.maintenances.length})</span><span class="big-hint">Tutti gli interventi e riepilogo spese</span></span>
+            </button>
+            <button type="button" class="big-btn" onclick="setView('mgr_hours')">
+              <span class="big-icon">⏱️</span>
+              <span><span class="big-label">Monitoraggio Ore Affidatari</span><span class="big-hint">Monte ore tribunale, ore svolte, mancanti e auto-approvazione</span></span>
+            </button>
+            <button type="button" class="big-btn" onclick="setView('mgr_docs_reg')">
+              <span class="big-icon">📁</span>
+              <span><span class="big-label">Anagrafiche, Documenti &amp; Richieste</span><span class="big-hint">Schede utenti, pratiche tribunale e segnalazioni</span></span>
+            </button>
+            <button type="button" class="big-btn" onclick="setView('doses')">
+              <span class="big-icon">🥣</span>
+              <span><span class="big-label">Gestione Dosi (Standard / Estivo)</span><span class="big-hint">Protocollo cibo e acqua per postazione</span></span>
+            </button>
+            <button type="button" class="big-btn" onclick="setView('rules')">
+              <span class="big-icon">🗺️</span>
+              <span><span class="big-label">Postazioni, 10 Regole &amp; Contatti</span><span class="big-hint">10 postazioni, NO UMIDO e contatti rapidi</span></span>
+            </button>
+          </div>
+        `;
+      }
+
+      if (state.zone === "volunteer") {
+        return `
+          ${renderBoard()}
+          <div class="big-grid">
+            <button type="button" class="big-btn" onclick="setView('vol_shifts')">
+              <span class="big-icon">📅</span>
+              <span><span class="big-label">I Miei Turni Volontario (${state.shifts.filter(s => s.userId === u.id).length})</span><span class="big-hint">Visualizza e conferma i tuoi turni</span></span>
+            </button>
+            <button type="button" class="big-btn" onclick="setView('rules')">
+              <span class="big-icon">🗺️</span>
+              <span><span class="big-label">Postazioni, 10 Regole &amp; Contatti</span><span class="big-hint">10 postazioni, NO UMIDO e contatti rapidi</span></span>
+            </button>
+          </div>
+        `;
+      }
+
+      const myShifts = state.shifts.filter(s => s.userId === u.id);
+      const myMaint = state.maintenances.filter(m => m.assignedToUserId === u.id);
+      const worked = myShifts.filter(s => s.status === "Confermato").reduce((sum, s) => sum + (Number(s.hours) || 0), 0);
+      const missing = Math.max(0, (Number(u.courtTotalHours) || 0) - worked);
+
       return `
         ${renderBoard()}
+        <div class="card">
+          <div class="item-top">
+            <strong>Riepilogo Ore Affidatario (${escapeHtml(u.name)})</strong>
+            <span class="badge">Tribunale: ${Number(u.courtTotalHours) || 0}h • Svolte: ${worked}h • Mancanti: ${missing}h</span>
+          </div>
+        </div>
         <div class="big-grid">
-          <button type="button" class="big-btn" onclick="setView('shifts')">
+          <button type="button" class="big-btn" onclick="setView('op_shifts')">
             <span class="big-icon">📅</span>
-            <span><span class="big-label">Turni &amp; Calendario (${state.shifts.length})</span><span class="big-hint">Gestisci turni, orari e conferme</span></span>
+            <span><span class="big-label">I Miei Turni &amp; Ore (${myShifts.length})</span><span class="big-hint">Turni personali, conferma e stato ore</span></span>
           </button>
-          <button type="button" class="big-btn" onclick="setView('maintenances')">
+          <button type="button" class="big-btn" onclick="setView('op_maint')">
             <span class="big-icon">🛠️</span>
-            <span><span class="big-label">Manutenzioni &amp; Spese (${state.maintenances.length})</span><span class="big-hint">Lavoretti, assegnazioni, stati e spese</span></span>
+            <span><span class="big-label">Le Mie Manutenzioni (${myMaint.length})</span><span class="big-hint">Solo manutenzioni assegnate a te</span></span>
           </button>
           <button type="button" class="big-btn" onclick="setView('rules')">
             <span class="big-icon">🗺️</span>
-            <span><span class="big-label">Postazioni, 10 Regole &amp; Contatti</span><span class="big-hint">10 postazioni, avvisi NO UMIDO e numeri utili</span></span>
+            <span><span class="big-label">Postazioni, 10 Regole &amp; Contatti</span><span class="big-hint">10 postazioni, NO UMIDO e contatti rapidi</span></span>
           </button>
           <button type="button" class="big-btn" onclick="setView('doses')">
             <span class="big-icon">🥣</span>
             <span><span class="big-label">Gestione Dosi (Standard / Estivo)</span><span class="big-hint">Protocollo cibo e acqua per postazione</span></span>
           </button>
-          ${mgr ? `
-          <button type="button" class="big-btn" onclick="setView('mgr_hours')">
-            <span class="big-icon">⏱️</span>
-            <span><span class="big-label">Monitoraggio Ore &amp; Utenti</span><span class="big-hint">Ore svolte, monte ore tribunale e auto-approvazione</span></span>
-          </button>
-          <button type="button" class="big-btn" onclick="setView('mgr_docs_reg')">
-            <span class="big-icon">📁</span>
-            <span><span class="big-label">Anagrafiche &amp; Documenti Tribunale</span><span class="big-hint">Schede utenti, pratiche e archivio riservato</span></span>
-          </button>
-          ` : ""}
         </div>
       `;
     }
 
-    function renderShiftsView() {
+    function renderOperatorShiftsView() {
       const u = getCurrentUser();
+      const myShifts = state.shifts.filter(s => s.userId === u.id);
       return `
         <div class="card">
-          <h2 class="card-title">Turni (${state.shifts.length})</h2>
+          <h2 class="card-title">I Miei Turni • ${escapeHtml(u.name)} (${myShifts.length})</h2>
           <form class="form-grid two" onsubmit="addShift(event)">
             <div>
               <label>Data</label>
@@ -598,9 +867,94 @@
               <input id="sSlot" type="text" value="Giro mattina" />
             </div>
             <div>
-              <label>Assegnato a</label>
+              <label>Ore</label>
+              <input id="sHours" type="number" step="0.5" value="2" />
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button type="submit" class="btn btn-sky">Registra mio turno</button>
+            </div>
+          </form>
+          <div class="item-list">
+            ${!myShifts.length ? `<div class="item-box" style="color:var(--muted);">Nessun turno assegnato a te.</div>` : myShifts.map(s => `
+              <div class="item-box">
+                <div class="item-top">
+                  <strong>${escapeHtml(s.date)} • ${escapeHtml(s.slot)} (${s.hours}h)</strong>
+                  <span class="badge ${statusBadgeClass(s.status)}">${escapeHtml(s.status)}</span>
+                </div>
+                ${s.status !== "Confermato" ? `<div class="row-actions"><button type="button" class="btn btn-ghost" onclick="confirmShift('${s.id}')">Conferma turno</button></div>` : ""}
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderVolunteerShiftsView() {
+      const u = getCurrentUser();
+      const myShifts = state.shifts.filter(s => s.userId === u.id);
+      return `
+        <div class="card">
+          <h2 class="card-title">Turni Volontario • ${escapeHtml(u.name)} (${myShifts.length})</h2>
+          <p style="font-size:0.86rem; color:var(--muted);">Nessun monte ore del tribunale per i volontari.</p>
+          <div class="item-list">
+            ${!myShifts.length ? `<div class="item-box" style="color:var(--muted);">Nessun turno volontario presente.</div>` : myShifts.map(s => `
+              <div class="item-box">
+                <div class="item-top">
+                  <strong>${escapeHtml(s.date)} • ${escapeHtml(s.slot)} (${s.hours}h)</strong>
+                  <span class="badge ${statusBadgeClass(s.status)}">${escapeHtml(s.status)}</span>
+                </div>
+                ${s.status !== "Confermato" ? `<div class="row-actions"><button type="button" class="btn btn-ghost" onclick="confirmShift('${s.id}')">Conferma presenza</button></div>` : ""}
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderOperatorMaintView() {
+      const u = getCurrentUser();
+      const myMaint = state.maintenances.filter(m => m.assignedToUserId === u.id);
+      const totalExp = myMaint.reduce((acc, m) => acc + (parseFloat(String(m.expenseAmount || "0").replace(",", ".")) || 0), 0);
+      return `
+        <div class="card">
+          <div class="item-top">
+            <h2 class="card-title" style="margin:0;">Le Mie Manutenzioni • ${escapeHtml(u.name)} (${myMaint.length})</h2>
+            <span class="badge">Totale spese assegnate: € ${totalExp.toFixed(2)}</span>
+          </div>
+          <div class="item-list">
+            ${!myMaint.length ? `<div class="item-box" style="color:var(--muted);">Nessuna manutenzione assegnata a te.</div>` : myMaint.map(m => `
+              <div class="item-box">
+                <div class="item-top">
+                  <strong>${escapeHtml(m.title)}</strong>
+                  <span class="badge ${statusBadgeClass(m.status)}">${escapeHtml(m.status)}</span>
+                </div>
+                <div style="font-size:0.86rem; color:var(--muted);">Priorità: ${escapeHtml(m.priority)} • Spesa: € ${escapeHtml(m.expenseAmount || "0.00")}</div>
+                ${m.note ? `<div style="font-size:0.85rem; margin-top:4px;">${escapeHtml(m.note)}</div>` : ""}
+                <div class="row-actions"><button type="button" class="btn btn-ghost" onclick="nextMaintStatus('${m.id}')">Avanza stato</button></div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderManagerShiftsView() {
+      return `
+        <div class="card">
+          <h2 class="card-title">Calendario &amp; Assegnazione Turni (${state.shifts.length})</h2>
+          <form class="form-grid two" onsubmit="addShift(event)">
+            <div>
+              <label>Data</label>
+              <input id="sDate" type="date" value="2026-12-09" required />
+            </div>
+            <div>
+              <label>Fascia / Giro</label>
+              <input id="sSlot" type="text" value="Giro mattina" />
+            </div>
+            <div>
+              <label>Assegna a</label>
               <select id="sUserId">
-                ${state.users.map(usr => `<option value="${usr.id}" ${usr.id === u.id ? "selected" : ""}>${escapeHtml(usr.name)} (${escapeHtml(usr.role)})</option>`).join("")}
+                ${state.users.map(usr => `<option value="${usr.id}">${escapeHtml(usr.name)} (${escapeHtml(usr.role)})</option>`).join("")}
               </select>
             </div>
             <div>
@@ -608,21 +962,23 @@
               <input id="sHours" type="number" step="0.5" value="2" />
             </div>
             <div style="grid-column: 1 / -1;">
-              <button type="submit" class="btn btn-sky">Registra turno</button>
+              <button type="submit" class="btn btn-plum">Assegna turno</button>
             </div>
           </form>
           <div class="item-list">
-            ${state.shifts.length === 0 ? `<div class="item-box" style="color:var(--muted);">Nessun turno registrato.</div>` : state.shifts.map(s => {
+            ${!state.shifts.length ? `<div class="item-box" style="color:var(--muted);">Nessun turno registrato.</div>` : state.shifts.map(s => {
               const owner = getUserById(s.userId);
-              const ok = s.status === "Confermato";
               return `
                 <div class="item-box">
                   <div class="item-top">
                     <strong>${escapeHtml(s.date)} • ${escapeHtml(s.slot)} (${s.hours}h)</strong>
                     <span class="badge ${statusBadgeClass(s.status)}">${escapeHtml(s.status)}</span>
                   </div>
-                  <div style="font-size:0.86rem; color:var(--muted);">Utente: ${escapeHtml(owner ? owner.name : s.userId)}</div>
-                  ${!ok ? `<div class="row-actions"><button type="button" class="btn btn-ghost" onclick="confirmShift('${s.id}')">Conferma turno</button></div>` : ""}
+                  <div style="font-size:0.86rem; color:var(--muted);">Assegnato a: <strong>${escapeHtml(owner ? owner.name : s.userId)}</strong> (${escapeHtml(owner ? owner.role : "")})</div>
+                  <div class="row-actions">
+                    ${s.status !== "Confermato" ? `<button type="button" class="btn btn-ghost" onclick="confirmShift('${s.id}')">Conferma</button>` : ""}
+                    <button type="button" class="btn btn-ghost" onclick="sendReminder('${s.userId}')">Sollecita</button>
+                  </div>
                 </div>
               `;
             }).join("")}
@@ -631,12 +987,12 @@
       `;
     }
 
-    function renderMaintenancesView() {
+    function renderManagerMaintView() {
       const totalExp = state.maintenances.reduce((acc, m) => acc + (parseFloat(String(m.expenseAmount || "0").replace(",", ".")) || 0), 0);
       return `
         <div class="card">
           <div class="item-top">
-            <h2 class="card-title" style="margin:0;">Manutenzioni (${state.maintenances.length})</h2>
+            <h2 class="card-title" style="margin:0;">Assegnazione &amp; Manutenzioni Totali (${state.maintenances.length})</h2>
             <span class="badge">Totale spese: € ${totalExp.toFixed(2)}</span>
           </div>
           <form class="form-grid two" style="margin-top:12px;" onsubmit="addMaintenance(event)">
@@ -668,11 +1024,11 @@
               <input id="mNote" type="text" placeholder="Materiali o dettagli" />
             </div>
             <div style="grid-column: 1 / -1;">
-              <button type="submit" class="btn btn-sage">Aggiungi manutenzione</button>
+              <button type="submit" class="btn btn-plum">Crea e assegna manutenzione</button>
             </div>
           </form>
           <div class="item-list">
-            ${state.maintenances.length === 0 ? `<div class="item-box" style="color:var(--muted);">Nessuna manutenzione presente.</div>` : state.maintenances.map(m => {
+            ${!state.maintenances.length ? `<div class="item-box" style="color:var(--muted);">Nessuna manutenzione presente.</div>` : state.maintenances.map(m => {
               const assignee = getUserById(m.assignedToUserId);
               return `
                 <div class="item-box">
@@ -680,7 +1036,7 @@
                     <strong>${escapeHtml(m.title)}</strong>
                     <span class="badge ${statusBadgeClass(m.status)}">${escapeHtml(m.status)}</span>
                   </div>
-                  <div style="font-size:0.86rem; color:var(--muted);">Priorità: ${escapeHtml(m.priority)} • Spesa: € ${escapeHtml(m.expenseAmount || "0.00")} ${assignee ? "• Assegnato a: " + escapeHtml(assignee.name) : ""}</div>
+                  <div style="font-size:0.86rem; color:var(--muted);">Priorità: ${escapeHtml(m.priority)} • Spesa: € ${escapeHtml(m.expenseAmount || "0.00")} • Assegnato: <strong>${escapeHtml(assignee ? assignee.name : "Nessuno")}</strong></div>
                   ${m.note ? `<div style="font-size:0.85rem; margin-top:4px;">${escapeHtml(m.note)}</div>` : ""}
                   <div class="row-actions"><button type="button" class="btn btn-ghost" onclick="nextMaintStatus('${m.id}')">Avanza stato</button></div>
                 </div>
@@ -818,8 +1174,11 @@
       const app = document.getElementById("app");
       let body = "";
       if (state.view === "home") body = renderHome();
-      else if (state.view === "shifts") body = renderShiftsView();
-      else if (state.view === "maintenances") body = renderMaintenancesView();
+      else if (state.view === "op_shifts") body = renderOperatorShiftsView();
+      else if (state.view === "vol_shifts") body = renderVolunteerShiftsView();
+      else if (state.view === "op_maint") body = renderOperatorMaintView();
+      else if (state.view === "mgr_shifts") body = renderManagerShiftsView();
+      else if (state.view === "mgr_maint") body = renderManagerMaintView();
       else if (state.view === "rules") body = renderRulesView();
       else if (state.view === "doses") body = renderDosesView();
       else if (state.view === "mgr_hours") body = renderManagerHoursView();
@@ -829,8 +1188,9 @@
       app.innerHTML = `
         ${renderTopbar()}
         ${body}
+        ${renderAiAssistantBox()}
         <footer class="footer-note">
-          ENPApp Forte Marghera • <button type="button" class="btn btn-ghost" onclick="resetCleanState()">Azzera dati locali</button>
+          ENPApp Forte Marghera • <button type="button" class="btn btn-ghost" onclick="clearEnteredDataOnly()">Elimina solo dati inseriti</button>
         </footer>
       `;
     }
