@@ -4803,12 +4803,12 @@ function renderOperatorHoursSummaryCard() {
         '</div>' +
         '<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">' +
           presets.map(function(p) {
-            return '<button type="button" class="btn btn-ghost" style="padding:6px 10px; font-size:0.78rem;" onclick="askAiGuide('' + escapeHtml(p).replace(/'/g, "\\'") + '')">' + escapeHtml(p) + '</button>';
+            return '<button type="button" class="btn btn-ghost" style="padding:6px 10px; font-size:0.78rem;" onclick="askAiGuide(&#39;' + escapeHtml(p).replace(/'/g, "&#39;") + '&#39;)">' + escapeHtml(p) + '</button>';
           }).join("") +
         '</div>' +
         '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">' +
           '<input id="aiCustomInput" type="text" placeholder="Es. Come si accetta una manutenzione o si vede il totale spese?" value="' + escapeHtml(aiAssistantUiState.lastQuestion) + '" style="flex:1 1 220px;" />' +
-          '<button type="button" class="btn btn-sage" onclick="askAiGuide('aiCustomInput')">Spiega</button>' +
+          '<button type="button" class="btn btn-sage" onclick="askAiGuide(&#39;aiCustomInput&#39;)">Spiega</button>' +
         '</div>' +
         '<div class="doc-preview" style="background:#FFFFFF; border-color:#C6D9D1; font-size:0.88rem;">' +
           escapeHtml(aiAssistantUiState.lastAnswer) +
