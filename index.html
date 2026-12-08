@@ -1184,7 +1184,7 @@
         zone: "operator", // "operator" | "volunteer" | "manager"
         view: "home",
         rulesTab: "map",
-        selectedStop: "9",
+        selectedStop: "1",
         selectedMonth: "2026-12",
         generatedMonths: { "2026-12": true, "2027-01": true, "2027-02": true },
         currentUserId: "u_flavio",
@@ -1755,6 +1755,9 @@ function setView(view) {
         return;
       }
       state.view = view;
+      if (view === "mgr_doses") {
+        state.selectedStop = "1";
+      }
       state.filterOperatorId = "";
       state.filterStatus = "";
       saveState();
@@ -1996,6 +1999,16 @@ function setView(view) {
       const op = getUserById(userId);
       if (!op) return;
       const dateDetail = specificDateStr ? (" per la giornata del " + formatShortDate(specificDateStr)) : "";
+      if (!Array.isArray(state.shiftActivityLog)) {
+        state.shiftActivityLog = [];
+      }
+      state.shiftActivityLog.unshift({
+        id: "act_rem_" + Date.now(),
+        kind: "Sollecito inviato",
+        operatorName: op.name,
+        detail: "Sollecito conferma ore" + dateDetail + " inviato a " + op.name + ".",
+        date: "Adesso"
+      });
       state.notifications.unshift({
         id: "n_rem_" + Date.now(),
         toUserId: userId,
@@ -2020,6 +2033,10 @@ function setView(view) {
     function operatorConfirmShift(shiftId, notifId) {
       const current = getCurrentUser();
       const isAuto = Boolean(current && current.autoApproveShifts);
+      const targetShift = state.shifts.find(function(s) { return s.id === shiftId; });
+      const opUser = targetShift ? getUserById(targetShift.userId) : current;
+      const opName = opUser ? opUser.name : "Affidatario";
+
       state.shifts = state.shifts.map(function(s) {
         if (s.id !== shiftId) return s;
         return Object.assign({}, s, {
@@ -2029,6 +2046,31 @@ function setView(view) {
           pendingNotify: false
         });
       });
+
+      if (targetShift) {
+        if (!Array.isArray(state.shiftActivityLog)) {
+          state.shiftActivityLog = [];
+        }
+        state.shiftActivityLog.unshift({
+          id: "act_ok_" + Date.now(),
+          kind: "Turno accettato",
+          operatorName: opName,
+          detail: opName + " ha confermato/accettato il turno del " + formatShortDate(targetShift.date) + " (" + (targetShift.hours || 0) + "h).",
+          date: "Adesso"
+        });
+
+        ["u_simonetta", "u_luisa"].forEach(function(mgrId, idx) {
+          state.notifications.unshift({
+            id: "n_sh_ok_" + Date.now() + "_" + idx,
+            toUserId: mgrId,
+            type: "info",
+            text: opName + " ha accettato/confermato il turno del " + formatShortDate(targetShift.date) + " (" + (targetShift.hours || 0) + "h).",
+            date: "Adesso",
+            read: false
+          });
+        });
+      }
+
       if (notifId) {
         state.notifications = state.notifications.map(function(n) {
           return n.id === notifId ? Object.assign({}, n, { read: true }) : n;
@@ -2465,7 +2507,7 @@ function setView(view) {
               '</option>';
             }).join("") +
           '</select>' +
-          (state.view !== "home" ? '<button class="btn btn-home" onclick="setView(\'home\')">Home</button>' : '') +
+          (state.view !== "home" ? '<button type="button" class="btn btn-home" style="font-weight:800;" onclick="setView(\'home\')">← Home</button>' : '') +
         '</div>' +
       '</header>' +
 
@@ -2600,6 +2642,21 @@ function setView(view) {
                   return '<div class="board-row">' +
                     '<span>• <strong>' + escapeHtml(m.title) + '</strong> (' + (op ? escapeHtml(op.name) : "Non assegnata") + ') — <span class="badge ' + (!op || m.status === "In attesa accettazione" ? "warn" : statusBadgeClass(m.status)) + '" style="padding:2px 7px; font-size:0.72rem;">' + escapeHtml(m.status) + '</span></span>' +
                     '<button type="button" class="btn btn-sage" style="padding:4px 9px; font-size:0.76rem;" onclick="toggleMaintenanceStatus(\'' + m.id + '\')">Avanza stato</button>' +
+                  '</div>';
+                }).join("")) +
+          '</div>' +
+
+          '<div class="board-section board-maint">' +
+            '<div class="item-top" style="margin-bottom:4px;">' +
+              '<strong>Registro solleciti e conferme affidatari (' + ((Array.isArray(state.shiftActivityLog) ? state.shiftActivityLog.length : 0)) + ')</strong>' +
+              '<button type="button" class="btn btn-ghost" style="padding:3px 9px; font-size:0.76rem;" onclick="setView('mgr_hours')">Apri monitor ore</button>' +
+            '</div>' +
+            (!(Array.isArray(state.shiftActivityLog) && state.shiftActivityLog.length)
+              ? '<div style="font-size:0.85rem;">Nessun sollecito o conferma recente registrata.</div>'
+              : state.shiftActivityLog.slice(0, 5).map(function(ev) {
+                  return '<div class="board-row">' +
+                    '<span>• <span class="badge ' + (ev.kind === "Turno accettato" ? "ok" : "warn") + '" style="padding:2px 7px; font-size:0.72rem;">' + escapeHtml(ev.kind) + '</span> ' + escapeHtml(ev.detail) + '</span>' +
+                    '<span style="font-size:0.76rem; color:var(--muted);">' + escapeHtml(ev.date) + '</span>' +
                   '</div>';
                 }).join("")) +
           '</div>' +
@@ -3917,6 +3974,103 @@ function renderOperatorHoursSummaryCard() {
       '</div>';
     }
 
+    function submitAppChangeRequest(event) {
+      event.preventDefault();
+      const titleEl = document.getElementById("appReqTitle");
+      const descEl = document.getElementById("appReqDesc");
+      const prioEl = document.getElementById("appReqPrio");
+      if (!titleEl || !descEl) return;
+      const title = titleEl.value.trim();
+      const desc = descEl.value.trim();
+      const prio = prioEl ? prioEl.value : "Normale";
+      if (!title || !desc) {
+        alert("Inserisci oggetto e dettaglio della richiesta di modifica o integrazione.");
+        return;
+      }
+
+      const sender = getCurrentUser();
+      const senderName = sender ? sender.name : "Utente";
+      const zoneLabel = state.zone === "manager" ? "Responsabili" : (state.zone === "volunteer" ? "Volontari" : "Affidatari");
+      const viewLabel = state.view || "home";
+
+      if (!Array.isArray(state.appChangeRequests)) {
+        state.appChangeRequests = [];
+      }
+
+      const reqObj = {
+        id: "req_app_" + Date.now(),
+        title: title,
+        description: desc,
+        priority: prio,
+        fromUser: senderName,
+        zone: zoneLabel,
+        view: viewLabel,
+        date: "Adesso"
+      };
+      state.appChangeRequests.unshift(reqObj);
+
+      state.notifications.unshift({
+        id: "n_app_req_" + Date.now(),
+        toUserId: "u_flavio",
+        type: "app_request",
+        text: "[Richiesta App • " + prio + "] da " + senderName + " (" + zoneLabel + " / " + viewLabel + "): " + title + " — " + desc,
+        date: "Adesso",
+        read: false
+      });
+
+      saveState();
+      render();
+      alert("Richiesta inviata! È arrivata una notifica a Flavio.");
+    }
+
+    function renderAppChangeRequestBox() {
+      const reqList = Array.isArray(state.appChangeRequests) ? state.appChangeRequests : [];
+      return '<div class="card" style="margin-top:16px; border-left:5px solid var(--sky);">' +
+        '<div class="item-top">' +
+          '<h3 class="card-title" style="margin:0;">Richieste integrazioni / modifiche all'app (notifica a Flavio)</h3>' +
+          '<span class="badge">Destinatario: Flavio</span>' +
+        '</div>' +
+        '<p style="font-size:0.85rem; color:var(--muted); margin:4px 0 10px;">Segnala qui migliorie, nuove funzioni o modifiche per l'app: la notifica verrà inviata direttamente a <strong>Flavio</strong>.</p>' +
+        '<form class="form-grid" onsubmit="submitAppChangeRequest(event)">' +
+          '<div class="form-grid two">' +
+            '<div>' +
+              '<label for="appReqTitle">Titolo / funzionalità richiesta</label>' +
+              '<input id="appReqTitle" type="text" placeholder="Es. Aggiungi filtro per turno mattina/pomeriggio" required />' +
+            '</div>' +
+            '<div>' +
+              '<label for="appReqPrio">Priorità</label>' +
+              '<select id="appReqPrio">' +
+                '<option value="Normale">Normale</option>' +
+                '<option value="Alta">Alta</option>' +
+                '<option value="Suggerimento">Suggerimento</option>' +
+              '</select>' +
+            '</div>' +
+          '</div>' +
+          '<div>' +
+            '<label for="appReqDesc">Descrizione dettagliata</label>' +
+            '<textarea id="appReqDesc" rows="2" placeholder="Spiega come vorresti che funzionasse o quale modifica serve..." required></textarea>' +
+          '</div>' +
+          '<div class="row-actions" style="margin-top:4px;">' +
+            '<button type="submit" class="btn btn-sky">Invia richiesta a Flavio</button>' +
+          '</div>' +
+        '</form>' +
+        (reqList.length ? (
+          '<div class="item-list" style="margin-top:12px;">' +
+            reqList.slice(0, 3).map(function(r) {
+              return '<div class="item-box" style="padding:10px 12px;">' +
+                '<div class="item-top">' +
+                  '<strong>' + escapeHtml(r.title) + '</strong>' +
+                  '<span class="badge">' + escapeHtml(r.priority + " • " + r.date) + '</span>' +
+                '</div>' +
+                '<div style="font-size:0.84rem; color:var(--ink);">' + escapeHtml(r.description) + '</div>' +
+                '<div style="font-size:0.76rem; color:var(--muted); margin-top:3px;">Da ' + escapeHtml(r.fromUser) + ' (' + escapeHtml(r.zone) + ')</div>' +
+              '</div>';
+            }).join("") +
+          '</div>'
+        ) : '') +
+      '</div>';
+    }
+
 function render() {
       const container = document.getElementById("app");
       if (!container) return;
@@ -3946,7 +4100,14 @@ function render() {
         bodyHtml = renderHome();
       }
 
-      container.innerHTML = renderTopbar() + bodyHtml + renderRegistrationPopup() +
+      const quickHomeBar = (state.view !== "home" && bodyHtml.indexOf("setView('home')") === -1)
+        ? '<div class="card" style="padding:10px 14px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px;">' +
+            '<span style="font-size:0.86rem; font-weight:700; color:var(--muted);">Sezione attiva</span>' +
+            '<button type="button" class="btn btn-home" style="padding:7px 12px; font-size:0.86rem; font-weight:800;" onclick="setView(\'home\')">← Home</button>' +
+          '</div>'
+        : "";
+      container.innerHTML = renderTopbar() + quickHomeBar + bodyHtml + renderRegistrationPopup() +
+        renderAppChangeRequestBox() +
         '<footer class="footer-note">' +
           'Prototipo locale • <button type="button" class="btn btn-ghost" style="padding:4px 10px; font-size:0.78rem;" onclick="resetDemoData()">Ripristina dati iniziali</button>' +
         '</footer>';
