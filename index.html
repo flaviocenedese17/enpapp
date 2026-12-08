@@ -2147,6 +2147,135 @@ function setView(view) {
       render();
     }
 
+
+    let pendingDraftWorkMedia = [];
+    let pendingDraftExpenseMedia = [];
+    let activeCameraStream = null;
+    let activeCameraTarget = null; // { maintId: string|null, kind: 'work'|'expense' }
+
+    function addDraftCapturedPhoto(kind, dataUrl, fileName) {
+      const entry = {
+        name: fileName || ("foto_" + kind + "_" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".jpg"),
+        type: "image/jpeg",
+        dataUrl: dataUrl
+      };
+      if (kind === "work") {
+        pendingDraftWorkMedia.push(entry);
+      } else {
+        pendingDraftExpenseMedia.push(entry);
+      }
+      render();
+    }
+
+    function handleDirectCameraFile(maintId, kind, inputEl) {
+      readFilesAsDataUrls(inputEl.files, 3).then(function(added) {
+        if (!added || !added.length) return;
+        if (!maintId) {
+          if (kind === "work") pendingDraftWorkMedia = pendingDraftWorkMedia.concat(added);
+          else pendingDraftExpenseMedia = pendingDraftExpenseMedia.concat(added);
+          inputEl.value = "";
+          render();
+          return;
+        }
+        state.maintenances = state.maintenances.map(function(m) {
+          if (m.id !== maintId) return m;
+          if (kind === "work") {
+            return Object.assign({}, m, { workMedia: (m.workMedia || []).concat(added) });
+          }
+          return Object.assign({}, m, { expenseMedia: (m.expenseMedia || []).concat(added) });
+        });
+        inputEl.value = "";
+        saveState();
+        render();
+      });
+    }
+
+    function openMaintenanceCamera(maintId, kind) {
+      const fallbackInputId = maintId
+        ? ("camInput_" + kind + "_" + maintId)
+        : (kind === "work" ? "mWorkCameraInput" : "mExpenseCameraInput");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        const inp = document.getElementById(fallbackInputId);
+        if (inp) inp.click();
+        return;
+      }
+      activeCameraTarget = { maintId: maintId || null, kind: kind };
+      render();
+      navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false
+      }).then(function(stream) {
+        activeCameraStream = stream;
+        const vid = document.getElementById("maintCameraVideo");
+        if (vid) {
+          vid.srcObject = stream;
+          vid.play().catch(function() {});
+        }
+      }).catch(function() {
+        closeMaintenanceCamera(false);
+        const inp = document.getElementById(fallbackInputId);
+        if (inp) inp.click();
+      });
+    }
+
+    function captureMaintenancePhoto() {
+      const vid = document.getElementById("maintCameraVideo");
+      if (!vid || !activeCameraTarget) return;
+      const w = vid.videoWidth || 1280;
+      const h = vid.videoHeight || 720;
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(vid, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      const target = activeCameraTarget;
+      closeMaintenanceCamera(false);
+
+      if (!target.maintId) {
+        addDraftCapturedPhoto(target.kind, dataUrl);
+        return;
+      }
+      const entry = {
+        name: "foto_" + target.kind + "_" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-") + ".jpg",
+        type: "image/jpeg",
+        dataUrl: dataUrl
+      };
+      state.maintenances = state.maintenances.map(function(m) {
+        if (m.id !== target.maintId) return m;
+        if (target.kind === "work") {
+          return Object.assign({}, m, { workMedia: (m.workMedia || []).concat([entry]) });
+        }
+        return Object.assign({}, m, { expenseMedia: (m.expenseMedia || []).concat([entry]) });
+      });
+      saveState();
+      render();
+    }
+
+    function closeMaintenanceCamera(shouldRender) {
+      if (activeCameraStream) {
+        activeCameraStream.getTracks().forEach(function(t) { t.stop(); });
+        activeCameraStream = null;
+      }
+      activeCameraTarget = null;
+      if (shouldRender !== false) render();
+    }
+
+    function renderMaintenanceCameraModal() {
+      if (!activeCameraTarget) return "";
+      const labelKind = activeCameraTarget.kind === "work" ? "lavoro" : "scontrino spesa";
+      return '<div class="reg-modal-backdrop" style="z-index:1200;">' +
+        '<div class="reg-modal-card">' +
+          '<h3 class="card-title" style="margin-bottom:8px;">Scatta foto ' + labelKind + '</h3>' +
+          '<video id="maintCameraVideo" autoplay playsinline style="width:100%; max-height:60vh; border-radius:14px; background:#111; display:block;"></video>' +
+          '<div class="row-actions" style="margin-top:12px; justify-content:flex-end;">' +
+            '<button type="button" class="btn btn-ghost" onclick="closeMaintenanceCamera(true)">Annulla</button>' +
+            '<button type="button" class="btn btn-sage" onclick="captureMaintenancePhoto()">Scatta foto</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
     function readFilesAsDataUrls(fileList, maxFiles) {
       const limit = maxFiles || 3;
       const files = Array.from(fileList || []).slice(0, limit);
@@ -2214,6 +2343,8 @@ function setView(view) {
         readFilesAsDataUrls(expenseFiles, 3)
       ]).then(function(results) {
         const maintId = "m_" + Date.now();
+        const combinedWork = pendingDraftWorkMedia.concat(results[0] || []).slice(0, 6);
+        const combinedExpense = pendingDraftExpenseMedia.concat(results[1] || []).slice(0, 6);
         const item = {
           id: maintId,
           title: title,
@@ -2222,10 +2353,12 @@ function setView(view) {
           assignedToUserId: assignedToUserId,
           status: assignedToUserId ? "In attesa accettazione" : "Aperta",
           expenseAmount: expenseAmount,
-          workMedia: results[0],
-          expenseMedia: results[1],
+          workMedia: combinedWork,
+          expenseMedia: combinedExpense,
           note: note
         };
+        pendingDraftWorkMedia = [];
+        pendingDraftExpenseMedia = [];
 
         state.maintenances.unshift(item);
 
@@ -3644,12 +3777,22 @@ function renderOperatorHoursSummaryCard() {
           '</div>' +
           '<div class="form-grid two">' +
             '<div>' +
-              '<label for="mWorkMedia">Foto o video lavoro</label>' +
+              '<label for="mWorkMedia">Foto o video lavoro (carica o scatta)</label>' +
               '<input id="mWorkMedia" type="file" accept="image/*,video/*" multiple />' +
+              '<input id="mWorkCameraInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleDirectCameraFile('', 'work', this)" />' +
+              '<div class="row-actions" style="margin-top:6px;">' +
+                '<button type="button" class="btn btn-ghost" style="padding:6px 10px; font-size:0.8rem;" onclick="openMaintenanceCamera('', 'work')">📷 Scatta foto lavoro</button>' +
+              '</div>' +
+              (pendingDraftWorkMedia.length ? ('<div style="font-size:0.78rem; color:var(--ok); margin-top:4px; font-weight:700;">Foto lavoro scattate pronte: ' + pendingDraftWorkMedia.length + '</div>') : '') +
             '</div>' +
             '<div>' +
-              '<label for="mExpenseMedia">Foto scontrino spesa</label>' +
+              '<label for="mExpenseMedia">Foto scontrino spesa (carica o scatta)</label>' +
               '<input id="mExpenseMedia" type="file" accept="image/*" multiple />' +
+              '<input id="mExpenseCameraInput" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleDirectCameraFile('', 'expense', this)" />' +
+              '<div class="row-actions" style="margin-top:6px;">' +
+                '<button type="button" class="btn btn-ghost" style="padding:6px 10px; font-size:0.8rem;" onclick="openMaintenanceCamera('', 'expense')">📷 Scatta foto scontrino</button>' +
+              '</div>' +
+              (pendingDraftExpenseMedia.length ? ('<div style="font-size:0.78rem; color:var(--ok); margin-top:4px; font-weight:700;">Foto scontrino scattate pronte: ' + pendingDraftExpenseMedia.length + '</div>') : '') +
             '</div>' +
           '</div>' +
           '<div>' +
@@ -3856,13 +3999,21 @@ function renderOperatorHoursSummaryCard() {
                         '</div>' +
                       '</div>' +
                       '<div>' +
-                        '<label>Carica foto/video lavoro</label>' +
+                        '<label>Foto/video lavoro (carica o scatta)</label>' +
                         '<input type="file" accept="image/*,video/*" multiple onchange="attachExtraMedia(\'' + m.id + '\', \'work\', this)" />' +
+                        '<input id="camInput_work_' + m.id + '" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleDirectCameraFile(\'' + m.id + '\', \'work\', this)" />' +
+                        '<div class="row-actions" style="margin-top:6px;">' +
+                          '<button type="button" class="btn btn-ghost" style="padding:6px 10px; font-size:0.8rem;" onclick="openMaintenanceCamera(\'' + m.id + '\', \'work\')">📷 Scatta foto lavoro</button>' +
+                        '</div>' +
                       '</div>' +
                     '</div>' +
                     '<div style="margin-top:8px;">' +
-                      '<label>Carica foto scontrino spesa</label>' +
+                      '<label>Foto scontrino spesa (carica o scatta)</label>' +
                       '<input type="file" accept="image/*" multiple onchange="attachExtraMedia(\'' + m.id + '\', \'expense\', this)" />' +
+                      '<input id="camInput_expense_' + m.id + '" type="file" accept="image/*" capture="environment" style="display:none;" onchange="handleDirectCameraFile(\'' + m.id + '\', \'expense\', this)" />' +
+                      '<div class="row-actions" style="margin-top:6px;">' +
+                        '<button type="button" class="btn btn-ghost" style="padding:6px 10px; font-size:0.8rem;" onclick="openMaintenanceCamera(\'' + m.id + '\', \'expense\')">📷 Scatta foto scontrino</button>' +
+                      '</div>' +
                     '</div>' +
 
                     '<div class="row-actions">' +
@@ -4156,7 +4307,7 @@ function renderOperatorHoursSummaryCard() {
                 '<div style="font-size:0.76rem; color:var(--muted); margin-top:3px;">Da ' + escapeHtml(r.fromUser) + ' (' + escapeHtml(r.zone) + ')</div>' +
                 '<div class="row-actions" style="margin-top:6px;">' +
                   '<input id="appReplyNote_' + escapeHtml(r.id) + '" type="text" placeholder="Nota / risposta..." value="' + escapeHtml(r.replyText || "") + '" style="width:auto; flex:1; min-width:160px; padding:5px 8px; font-size:0.8rem;" />' +
-                  '<button type="button" class="btn btn-ghost" style="padding:5px 9px; font-size:0.78rem;" onclick="saveAppChangeRequestReply('' + escapeHtml(r.id) + '')">Registra risposta</button>' +
+                  '<button type="button" class="btn btn-ghost" style="padding:5px 9px; font-size:0.78rem;" onclick="saveAppChangeRequestReply(\'' + escapeHtml(r.id) + '\')">Registra risposta</button>' +
                 '</div>' +
               '</div>';
             }).join("") +
@@ -4200,7 +4351,7 @@ function render() {
             '<button type="button" class="btn btn-home" style="padding:7px 12px; font-size:0.86rem; font-weight:800;" onclick="setView(\'home\')">← Home</button>' +
           '</div>'
         : "";
-      container.innerHTML = renderTopbar() + quickHomeBar + bodyHtml + renderRegistrationPopup() +
+      container.innerHTML = renderTopbar() + quickHomeBar + bodyHtml + renderRegistrationPopup() + renderMaintenanceCameraModal() +
         renderAppChangeRequestBox() +
         '<footer class="footer-note">' +
           'Prototipo locale • <button type="button" class="btn btn-ghost" style="padding:4px 10px; font-size:0.78rem;" onclick="resetDemoData()">Ripristina dati iniziali</button>' +
