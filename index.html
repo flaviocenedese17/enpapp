@@ -2649,7 +2649,7 @@ function setView(view) {
           '<div class="board-section board-maint">' +
             '<div class="item-top" style="margin-bottom:4px;">' +
               '<strong>Registro solleciti e conferme affidatari (' + ((Array.isArray(state.shiftActivityLog) ? state.shiftActivityLog.length : 0)) + ')</strong>' +
-              '<button type="button" class="btn btn-ghost" style="padding:3px 9px; font-size:0.76rem;" onclick="setView('mgr_hours')">Apri monitor ore</button>' +
+              '<button type="button" class="btn btn-ghost" style="padding:3px 9px; font-size:0.76rem;" onclick="setView(\'mgr_hours\')">Apri monitor ore</button>' +
             '</div>' +
             (!(Array.isArray(state.shiftActivityLog) && state.shiftActivityLog.length)
               ? '<div style="font-size:0.85rem;">Nessun sollecito o conferma recente registrata.</div>'
