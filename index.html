@@ -1498,6 +1498,18 @@
         if (typeof merged.registrationSubmitted !== "boolean") merged.registrationSubmitted = false;
         if (typeof merged.noticeBoardHidden !== "boolean") merged.noticeBoardHidden = false;
         if (typeof merged.filterDocOperator !== "string") merged.filterDocOperator = "";
+        if (typeof merged.selectedDocUserId !== "string") merged.selectedDocUserId = "";
+        if (typeof merged.dosingSeason !== "string") merged.dosingSeason = "standard";
+        if (!merged.stopTasksBySeason || typeof merged.stopTasksBySeason !== "object") {
+          merged.stopTasksBySeason = buildDefaultStopTasksBySeason();
+        } else {
+          if (!merged.stopTasksBySeason.standard || typeof merged.stopTasksBySeason.standard !== "object") {
+            merged.stopTasksBySeason.standard = buildDefaultStopTasksBySeason().standard;
+          }
+          if (!merged.stopTasksBySeason.summer || typeof merged.stopTasksBySeason.summer !== "object") {
+            merged.stopTasksBySeason.summer = buildDefaultStopTasksBySeason().summer;
+          }
+        }
         return merged;
       } catch (e) {
         return defaultState();
@@ -1607,6 +1619,15 @@
         alert("Gli account Volontari usano la sezione Volontari.");
         return;
       }
+      if (state.zone === targetZone && state.view !== "home") {
+        state.view = "home";
+        state.filterOperatorId = "";
+        state.filterStatus = "";
+        state.registrationMessage = "";
+        saveState();
+        render();
+        return;
+      }
       state.zone = targetZone;
       state.view = "home";
       state.filterOperatorId = "";
@@ -1625,6 +1646,98 @@
 
     function setFilterDocOperator(val) {
       state.filterDocOperator = val;
+      saveState();
+      render();
+    }
+
+
+    function buildDefaultStopTasksBySeason() {
+      const standardMap = {};
+      const summerMap = {};
+      STOPS.forEach(function(stop) {
+        if (stop.id === "GIRO_INTERNO") return;
+        standardMap[stop.id] = stop.tasks || "";
+        if (stop.noWet) {
+          summerMap[stop.id] = "Integrare crocchette e cambiare l'acqua controllando insetti o crocchette vecchie/sporche. NO UMIDO.";
+        } else if (stop.id === "1" || stop.id === "2" || stop.id === "4" || stop.id === "5" || stop.id === "6") {
+          summerMap[stop.id] = "1/2 vasetto di patè o bocconcini + 1 bustina. Integrare crocchette e cambiare l'acqua controllando insetti o crocchette vecchie/sporche.";
+        } else {
+          summerMap[stop.id] = stop.tasks || "";
+        }
+      });
+      return {
+        standard: standardMap,
+        summer: summerMap
+      };
+    }
+
+    function getStopTasksText(stop) {
+      if (!stop || stop.id === "GIRO_INTERNO") return stop ? (stop.tasks || "") : "";
+      const season = state.dosingSeason === "summer" ? "summer" : "standard";
+      const seasonTable = (state.stopTasksBySeason && state.stopTasksBySeason[season]) || {};
+      if (typeof seasonTable[stop.id] === "string" && seasonTable[stop.id].trim() !== "") {
+        return seasonTable[stop.id];
+      }
+      return stop.tasks || "";
+    }
+
+    function setDosingSeason(season) {
+      if (!isCurrentUserManager()) {
+        alert("Accesso riservato ai Responsabili.");
+        return;
+      }
+      state.dosingSeason = season === "summer" ? "summer" : "standard";
+      saveState();
+      render();
+    }
+
+    function updateStopTaskText(e) {
+      e.preventDefault();
+      if (!isCurrentUserManager()) {
+        alert("Accesso riservato ai Responsabili.");
+        return;
+      }
+      const stopSelect = document.getElementById("doseStopId");
+      const taskInput = document.getElementById("doseTaskText");
+      if (!stopSelect || !taskInput) return;
+      const stopId = stopSelect.value;
+      const newText = taskInput.value.trim();
+      if (!stopId || !newText) return;
+      const season = state.dosingSeason === "summer" ? "summer" : "standard";
+      if (!state.stopTasksBySeason) state.stopTasksBySeason = buildDefaultStopTasksBySeason();
+      if (!state.stopTasksBySeason[season]) state.stopTasksBySeason[season] = {};
+      state.stopTasksBySeason[season][stopId] = newText;
+      state.selectedStop = stopId;
+      saveState();
+      render();
+      alert("Testo postazione aggiornato per il profilo " + (season === "summer" ? "Estate" : "Standard") + ".");
+    }
+
+    function resetSeasonStopTasks() {
+      if (!isCurrentUserManager()) {
+        alert("Accesso riservato ai Responsabili.");
+        return;
+      }
+      const season = state.dosingSeason === "summer" ? "summer" : "standard";
+      const defaults = buildDefaultStopTasksBySeason();
+      if (!state.stopTasksBySeason) state.stopTasksBySeason = buildDefaultStopTasksBySeason();
+      state.stopTasksBySeason[season] = Object.assign({}, defaults[season]);
+      saveState();
+      render();
+      alert("Testi ripristinati ai valori predefiniti (" + (season === "summer" ? "Estate" : "Standard") + ").");
+    }
+
+    function openAffidatarioSheet(userId) {
+      if (!isCurrentUserManager()) {
+        alert("Accesso riservato ai Responsabili.");
+        return;
+      }
+      const u = getUserById(userId);
+      const cleanName = u ? String(u.name || "").replace(/\s*\(Richiesta\)\s*$/i, "").trim() : "";
+      state.zone = "manager";
+      state.view = "mgr_docs_reg";
+      state.selectedDocUserId = u ? u.id : "";
+      state.filterDocOperator = cleanName;
       saveState();
       render();
     }
@@ -2338,7 +2451,8 @@ function setView(view) {
           renderEnpaLogo() +
           '<select aria-label="Utente attivo" style="width:auto; padding:8px 10px; font-size:0.86rem; font-weight:700;" onchange="switchUser(this.value)">' +
             selectableUsers.map(function(u) {
-              const tag = u.status === "Approvato" ? u.role : u.status;
+              const roleLabel = u.role === "Operatore" ? "Affidatario" : u.role;
+              const tag = u.status === "Approvato" ? roleLabel : u.status;
               return '<option value="' + u.id + '"' + (u.id === state.currentUserId ? ' selected' : '') + '>' +
                 escapeHtml(u.name) + ' (' + escapeHtml(tag) + ')' +
               '</option>';
@@ -2493,7 +2607,7 @@ function setView(view) {
               : pendingOps.map(function(u) {
                   return '<div class="board-row">' +
                     '<span>• <strong>' + escapeHtml(u.name) + '</strong> — Tel: ' + escapeHtml(u.phone || "N/D") + ' (' + escapeHtml(u.courtTotalHours || 0) + 'h) • Stato: <span class="badge ' + statusBadgeClass(u.status) + '" style="padding:2px 7px; font-size:0.72rem;">' + escapeHtml(u.status) + '</span></span>' +
-                    '<button type="button" class="btn btn-sage" style="padding:4px 10px; font-size:0.78rem;" onclick="approveOperatorRegistration(\'' + u.id + '\')">Approva affidatario</button>' +
+                    '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +                        '<button type="button" class="btn btn-ghost" style="padding:4px 10px; font-size:0.78rem;" onclick="openAffidatarioSheet(\'' + u.id + '\')">Apri scheda</button>' +                        '<button type="button" class="btn btn-sage" style="padding:4px 10px; font-size:0.78rem;" onclick="approveOperatorRegistration(\'' + u.id + '\')">Approva affidatario</button>' +                      '</div>' +
                   '</div>';
                 }).join("")) +
           '</div>' +
@@ -2710,6 +2824,13 @@ function renderOperatorHoursSummaryCard() {
                 '<span class="big-hint">Dati affidatari, approvazione richieste e archivio documenti tribunale riservato ai Responsabili</span>' +
               '</span>' +
             '</button>' +
+            '<button type="button" class="big-btn rules" onclick="setView(\'mgr_doses\')">' +
+              '<span class="big-icon">🥣</span>' +
+              '<span>' +
+                '<span class="big-label">Gestione dosi giro (Standard / Estate)</span>' +
+                '<span class="big-hint">Modifica i testi delle postazioni 1°–9° mostrati sotto la mappa PDF giro</span>' +
+              '</span>' +
+            '</button>' +
           '</section>';
       }
 
@@ -2849,10 +2970,44 @@ function renderOperatorHoursSummaryCard() {
         return String(d.operatorName || "").toLowerCase() === String(state.filterDocOperator || "").toLowerCase();
       });
 
-      return '<div class="card">' +
+      const selectedUser = state.selectedDocUserId ? getUserById(state.selectedDocUserId) : null;
+      const selectedCleanName = selectedUser
+        ? String(selectedUser.name || "").replace(/\s*\(Richiesta\)\s*$/i, "").trim()
+        : (state.filterDocOperator || "");
+
+      const selectedSheetHtml = selectedUser
+        ? '<div class="card" style="border:2px solid var(--plum); background:#FAF8FF;">' +
+            '<div class="item-top">' +
+              '<div>' +
+                '<span class="badge" style="margin-bottom:4px;">Scheda affidatario &amp; Documenti</span>' +
+                '<h2 class="card-title" style="margin:0;">' + escapeHtml(selectedCleanName || selectedUser.name) + '</h2>' +
+              '</div>' +
+              '<button type="button" class="btn btn-home" onclick="setView(\'home\')">← Home</button>' +
+            '</div>' +
+            '<div style="font-size:0.88rem; margin-top:6px;">' +
+              'Stato: <span class="badge ' + statusBadgeClass(selectedUser.status) + '">' + escapeHtml(selectedUser.status) + '</span> • ' +
+              'Telefono: <strong>' + escapeHtml(selectedUser.phone || "Non indicato") + '</strong> • ' +
+              'Monte ore tribunale: <strong>' + escapeHtml(selectedUser.courtTotalHours || 0) + ' h</strong>' +
+            '</div>' +
+            (selectedUser.courtRef ? '<div style="font-size:0.84rem; color:var(--muted); margin-top:3px;">Pratica/Tribunale: ' + escapeHtml(selectedUser.courtRef) + '</div>' : '') +
+            (selectedUser.notes ? '<div style="font-size:0.84rem; color:var(--muted); margin-top:2px;">Note: ' + escapeHtml(selectedUser.notes) + '</div>' : '') +
+            '<div class="row-actions">' +
+              (selectedUser.status !== "Approvato"
+                ? '<button type="button" class="btn btn-sage" style="padding:6px 12px; font-size:0.82rem;" onclick="approveOperatorRegistration(\'' + selectedUser.id + '\')">Approva affidatario</button>'
+                : '') +
+              '<a class="btn btn-ghost" style="padding:6px 12px; font-size:0.82rem;" href="#docTitle">Carica documento per ' + escapeHtml(selectedCleanName || "affidatario") + '</a>' +
+            '</div>' +
+          '</div>'
+        : "";
+
+      return selectedSheetHtml +
+      '<div class="card">' +
         '<div class="item-top">' +
           '<h2 class="card-title" style="margin:0;">Richieste di registrazione &amp; Dati affidatari (Riservato Responsabili)</h2>' +
-          '<span class="badge">Solo Simonetta / Luisa</span>' +
+          '<div style="display:flex; align-items:center; gap:6px;">' +
+            '<span class="badge">Solo Simonetta / Luisa</span>' +
+            '<button type="button" class="btn btn-home" style="padding:6px 11px; font-size:0.82rem;" onclick="setView(\'home\')">← Home</button>' +
+          '</div>' +
         '</div>' +
         '<p style="font-size:0.85rem; color:var(--muted); margin:4px 0 12px;">Queste schede anagrafiche e relative al tribunale sono visibili esclusivamente ai Responsabili.</p>' +
 
@@ -2894,7 +3049,7 @@ function renderOperatorHoursSummaryCard() {
               '<select id="docOperatorName" required>' +
                 '<option value="">Seleziona affidatario...</option>' +
                 affidatariList.map(function(name) {
-                  return '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>';
+                  return '<option value="' + escapeHtml(name) + '"' + (selectedCleanName === name ? ' selected' : '') + '>' + escapeHtml(name) + '</option>';
                 }).join("") +
               '</select>' +
             '</div>' +
@@ -3624,7 +3779,7 @@ function renderOperatorHoursSummaryCard() {
       let contentHtml = "";
       if (state.rulesTab === "map") {
         contentHtml = '<div class="card">' +
-          '<h2 class="card-title">Mappa reale percorso cibo (tocca i numeri 1°–9° o Giro Interno)</h2>' +
+          '<div class="item-top"><h2 class="card-title" style="margin:0;">Mappa reale percorso cibo (tocca i numeri 1°–9° o Giro Interno)</h2><span class="badge">Profilo dosi: ' + (state.dosingSeason === "summer" ? "Estate" : "Standard") + '</span></div>' +
           '<div class="pdf-map-container">' +
             '<img class="pdf-map-img" src="' + MAP_IMAGE_SRC + '" alt="Mappa reale percorso cibo Forte Marghera" />' +
             STOPS.map(function(stop) {
@@ -3661,7 +3816,7 @@ function renderOperatorHoursSummaryCard() {
                     return '<div class="rule-item" style="margin-bottom:0;">• ' + escapeHtml(line) + '</div>';
                   }).join("") +
                 '</div>'
-              : '<p style="margin:6px 0 0;">' + escapeHtml(active.tasks) + '</p>') +
+              : '<p style="margin:6px 0 0;">' + escapeHtml(getStopTasksText(active)) + '</p>') +
             (active.noWet ? '<div class="no-wet-banner">ATTENZIONE: NO UMIDO in questa postazione.</div>' : '') +
           '</div>' +
         '</div>';
@@ -3692,7 +3847,65 @@ function renderOperatorHoursSummaryCard() {
       '</div>' + contentHtml;
     }
 
-    function render() {
+    
+    function renderManagerDoses() {
+      const season = state.dosingSeason === "summer" ? "summer" : "standard";
+      const editableStops = STOPS.filter(function(s) { return s.id !== "GIRO_INTERNO"; });
+      const previewStop = editableStops.find(function(s) { return s.id === state.selectedStop; }) || editableStops[0];
+      const currentPreviewText = getStopTasksText(previewStop);
+
+      return '<div class="card">' +
+        '<div class="item-top">' +
+          '<h2 class="card-title" style="margin:0;">Gestione dosi &amp; postazioni giro</h2>' +
+          '<button type="button" class="btn btn-home" onclick="setView(\'home\')">← Home</button>' +
+        '</div>' +
+        '<p style="font-size:0.86rem; color:var(--muted); margin:4px 0 12px;">Scegli il profilo stagionale (Standard o Estate) e personalizza il testo che appare sotto la mappa nella sezione <strong>Mappa PDF giro</strong>.</p>' +
+
+        '<div class="row-actions" style="margin-top:0; margin-bottom:12px;">' +
+          '<button type="button" class="btn ' + (season === "standard" ? "btn-sage" : "btn-ghost") + '" onclick="setDosingSeason(\'standard\')">Profilo Standard</button>' +
+          '<button type="button" class="btn ' + (season === "summer" ? "btn-terra" : "btn-ghost") + '" onclick="setDosingSeason(\'summer\')">Profilo Estate (es. 1/2 vasetto)</button>' +
+          '<button type="button" class="btn btn-ghost" onclick="resetSeasonStopTasks()">Ripristina predefiniti</button>' +
+        '</div>' +
+
+        '<form class="form-grid" onsubmit="updateStopTaskText(event)">' +
+          '<div>' +
+            '<label for="doseStopId">Postazione da modificare (profilo attivo: ' + (season === "summer" ? "Estate" : "Standard") + ')</label>' +
+            '<select id="doseStopId" onchange="selectStop(this.value)">' +
+              editableStops.map(function(s) {
+                return '<option value="' + s.id + '"' + (s.id === previewStop.id ? ' selected' : '') + '>' +
+                  escapeHtml(s.code + " — " + s.name + (s.noWet ? " (NO UMIDO)" : "")) +
+                '</option>';
+              }).join("") +
+            '</select>' +
+          '</div>' +
+          '<div>' +
+            '<label for="doseTaskText">Testo mostrato sotto la mappa per questa postazione</label>' +
+            '<textarea id="doseTaskText" rows="3" required>' + escapeHtml(currentPreviewText) + '</textarea>' +
+          '</div>' +
+          '<div class="row-actions" style="margin-top:4px;">' +
+            '<button type="submit" class="btn btn-plum">Salva testo postazione</button>' +
+            '<button type="button" class="btn btn-sky" onclick="state.rulesTab=\'map\'; setView(\'rules\');">Apri Mappa PDF giro</button>' +
+          '</div>' +
+        '</form>' +
+      '</div>' +
+
+      '<div class="card">' +
+        '<h3 class="card-title">Riepilogo testi postazioni — Profilo ' + (season === "summer" ? "Estate" : "Standard") + '</h3>' +
+        '<div class="item-list">' +
+          editableStops.map(function(s) {
+            return '<div class="item-box">' +
+              '<div class="item-top">' +
+                '<strong>' + escapeHtml(s.code + " — " + s.name) + '</strong>' +
+                '<span class="badge ' + (s.noWet ? "warn" : "") + '">' + (s.noWet ? "NO UMIDO" : escapeHtml(s.area)) + '</span>' +
+              '</div>' +
+              '<div style="font-size:0.88rem;">' + escapeHtml(getStopTasksText(s)) + '</div>' +
+            '</div>';
+          }).join("") +
+        '</div>' +
+      '</div>';
+    }
+
+function render() {
       const container = document.getElementById("app");
       if (!container) return;
 
@@ -3713,6 +3926,7 @@ function renderOperatorHoursSummaryCard() {
       if (state.view === "mgr_maint_assign") bodyHtml = renderManagerMaintenanceAssign();
       if (state.view === "mgr_hours") bodyHtml = renderManagerHoursMonitor();
       if (state.view === "mgr_docs_reg") bodyHtml = renderManagerDocsAndRegistrations();
+      if (state.view === "mgr_doses") bodyHtml = renderManagerDoses();
 
       const activeU = getCurrentUser();
       if (state.zone === "operator" && (!activeU || activeU.status !== "Approvato") && state.view !== "home") {
