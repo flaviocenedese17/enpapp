@@ -1596,7 +1596,7 @@
       state.registrationMessage = "";
       saveState();
       render();
-      window.scrollTo(0, 0);
+      // scroll mantenuto per evitare salti in alto su PC e telefono
     }
 
         function toggleNoticeBoard() {
@@ -1621,7 +1621,7 @@ function setView(view) {
       state.filterStatus = "";
       saveState();
       render();
-      window.scrollTo(0, 0);
+      // scroll mantenuto per evitare salti in alto su PC e telefono
     }
 
     function openUncoveredInCalendar() {
@@ -1680,7 +1680,11 @@ function setView(view) {
     }
 
     function openRegistrationPopup() {
-      if (state.registrationSubmitted) return;
+    function openRegistrationPopup() {
+      state.registrationModalOpen = true;
+      saveState();
+      render();
+    }
       state.registrationModalOpen = true;
       saveState();
       render();
@@ -2575,7 +2579,8 @@ function renderOperatorHoursSummaryCard() {
     }
 
     function renderRegistrationPopup() {
-      if (state.registrationSubmitted || !state.registrationModalOpen) return "";
+    function renderRegistrationPopup() {
+      if (!state.registrationModalOpen) return "";
       return '<div class="reg-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="regModalTitle">' +
         '<div class="reg-modal-card">' +
           '<div class="item-top" style="margin-bottom:8px;">' +
@@ -2714,6 +2719,15 @@ function renderOperatorHoursSummaryCard() {
       return renderNotificationsBanner() +
         renderNoticeBoard() +
         renderOperatorHoursSummaryCard() +
+        '<div class="card" style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">' +
+          '<div>' +
+            '<strong>Registrazione affidatario</strong>' +
+            '<div style="font-size:0.84rem; color:var(--muted);">Apri il modulo per inviare una richiesta di registrazione ai Responsabili (Simonetta e Luisa).</div>' +
+          '</div>' +
+          '<button type="button" class="btn btn-sky" onclick="openRegistrationPopup()">Apri schermata registrazione</button>' +
+        '</div>' +
+
+
         '<section class="big-grid" aria-label="Home Affidatari">' +
           '<button type="button" class="big-btn shifts" onclick="setView(\'shifts\')">' +
             '<span class="big-icon">📅</span>' +
