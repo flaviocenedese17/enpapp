@@ -4721,7 +4721,569 @@ function render() {
 
     render();
     syncFromSupabaseOnStartup();
-  </script>
+  
+    // === ENPAPP ACCESSO, REGISTRAZIONE, PASSWORD RESPONSABILI E ANTI-DUPLICATO INVITI/SOLLECITI ===
+    const ENPAPP_MANAGER_ACCESS_PASSWORD = "Enpa17";
+    let enpappManagerPasswordUnlocked = false;
+    let enpappPendingZoneAfterPassword = null;
+    let enpappPendingUserIdAfterPassword = null;
+
+    function normalizeRoleChoice(rawRole) {
+      const val = String(rawRole || "").trim().toLowerCase();
+      if (val === "volontario" || val === "volunteer") return "Volontario";
+      if (val === "responsabile" || val === "manager") return "Responsabile";
+      return "Operatore";
+    }
+
+    function roleDisplayLabel(role) {
+      const norm = normalizeRoleChoice(role);
+      if (norm === "Volontario") return "Volontario";
+      if (norm === "Responsabile") return "Responsabile";
+      return "Affidatario";
+    }
+
+    function enpappUnlockManagerWithPassword(pwdInput) {
+      const entered = String(pwdInput || "").trim();
+      if (entered !== ENPAPP_MANAGER_ACCESS_PASSWORD) {
+        alert("Password per la Sezione Responsabili non valida.");
+        return false;
+      }
+      enpappManagerPasswordUnlocked = true;
+      return true;
+    }
+
+    function enpappPromptManagerPassword(onSuccess) {
+      if (enpappManagerPasswordUnlocked) {
+        if (typeof onSuccess === "function") onSuccess();
+        return true;
+      }
+      const typed = window.prompt("Inserisci la password riservata per la Sezione Responsabili:");
+      if (typed === null) return false;
+      if (!enpappUnlockManagerWithPassword(typed)) return false;
+      if (typeof onSuccess === "function") onSuccess();
+      return true;
+    }
+
+    function hasActiveShiftInviteForUserAndDate(userId, dateStr, shiftId) {
+      if (!userId) return false;
+      const notifs = Array.isArray(state.notifications) ? state.notifications : [];
+      const hasUnreadShiftNotif = notifs.some(function(n) {
+        if (!n || n.read || n.type !== "shift_confirm") return false;
+        if (n.toUserId !== userId) return false;
+        if (shiftId && n.shiftId === shiftId) return true;
+        if (dateStr && String(n.text || "").indexOf(dateStr) !== -1) return true;
+        return false;
+      });
+      if (hasUnreadShiftNotif) return true;
+
+      const shifts = Array.isArray(state.shifts) ? state.shifts : [];
+      return shifts.some(function(s) {
+        if (!s || s.userId !== userId) return false;
+        if (shiftId && s.id === shiftId && s.pendingNotify) return true;
+        if (dateStr && s.date === dateStr && s.status === "In attesa conferma") return true;
+        return false;
+      });
+    }
+
+    function hasActiveHoursReminderForUserAndDate(userId, specificDateStr) {
+      if (!userId) return false;
+      const log = Array.isArray(state.shiftActivityLog) ? state.shiftActivityLog : [];
+      return log.some(function(ev) {
+        if (!ev || ev.kind !== "Sollecito inviato" || ev.resolved) return false;
+        if (ev.operatorId !== userId) return false;
+        const evDate = String(ev.dateStr || "");
+        const reqDate = String(specificDateStr || "");
+        if (!reqDate && !evDate) return true;
+        if (reqDate && evDate && reqDate === evDate) return true;
+        return false;
+      });
+    }
+
+    function sendHoursReminderToOperator(userId, specificDateStr) {
+      const op = getUserById(userId);
+      if (!op) return;
+      const dateDetail = specificDateStr ? (" per la giornata del " + formatShortDate(specificDateStr)) : "";
+      if (hasActiveHoursReminderForUserAndDate(userId, specificDateStr)) {
+        alert("Esiste già un sollecito in attesa di risposta/modifica per " + op.name + dateDetail + ".");
+        return;
+      }
+      const stamp = formatNowStamp();
+      if (!Array.isArray(state.shiftActivityLog)) {
+        state.shiftActivityLog = [];
+      }
+      state.shiftActivityLog.unshift({
+        id: "act_rem_" + Date.now(),
+        kind: "Sollecito inviato",
+        operatorId: userId,
+        operatorName: op.name,
+        dateStr: specificDateStr || "",
+        resolved: false,
+        detail: "Sollecito conferma ore" + dateDetail + " inviato a " + op.name + ".",
+        date: stamp
+      });
+      state.notifications.unshift({
+        id: "n_rem_" + Date.now(),
+        toUserId: userId,
+        type: "info",
+        text: "Sollecito dai responsabili: per favore accetta/conferma le tue ore" + dateDetail + ".",
+        date: stamp,
+        read: false
+      });
+      alert("Sollecito inviato a " + op.name + dateDetail + ".");
+      saveState();
+      render();
+    }
+
+    function sendShiftChangeNotification(shiftId) {
+      const sh = state.shifts.find(function(s) { return s.id === shiftId; });
+      if (!sh || !sh.userId) return;
+      const u = getUserById(sh.userId);
+      if (hasActiveShiftInviteForUserAndDate(sh.userId, sh.date, sh.id)) {
+        alert("Invito o notifica già inviata a " + (u ? u.name : "questo utente") + " per il turno del " + sh.date + ". Attendi risposta o modifica prima di inviarne un'altra.");
+        state.shifts = state.shifts.map(function(s) {
+          return s.id === shiftId ? Object.assign({}, s, { pendingNotify: false }) : s;
+        });
+        saveState();
+        render();
+        return;
+      }
+      state.notifications.unshift({
+        id: "n_chg_" + Date.now(),
+        toUserId: sh.userId,
+        type: "shift_confirm",
+        shiftId: sh.id,
+        text: "Cambio turno: sei stato assegnato al giorno " + sh.date + " (" + sh.timeWindow + ", " + sh.hours + "h). Conferma o segnala modifica.",
+        date: "Adesso",
+        read: false
+      });
+      state.shifts = state.shifts.map(function(s) {
+        return s.id === shiftId ? Object.assign({}, s, { pendingNotify: false }) : s;
+      });
+      alert("Notifica cambio turno inviata a " + (u ? u.name : "affidatario/volontario") + ".");
+      saveState();
+      render();
+    }
+
+    function managerAddShift(e) {
+      e.preventDefault();
+      if (!isCurrentUserManager()) return;
+      const date = document.getElementById("sDate").value;
+      const slot = document.getElementById("sSlot").value.trim();
+      const userId = document.getElementById("sUserId").value;
+      const hours = parseFloat(document.getElementById("sHours").value) || 4;
+      const repeatWeekly = document.getElementById("sRepeatWeekly").checked;
+      if (!date || !slot || !userId) return;
+
+      const user = getUserById(userId);
+      const isVol = Boolean(user && user.role === "Volontario");
+      const autoOk = Boolean(user && user.autoApproveShifts);
+      const weeksCount = repeatWeekly ? 4 : 1;
+
+      for (let w = 0; w < weeksCount; w++) {
+        const targetDate = addDaysToDate(date, w * 7);
+        const win = standardWindowForDate(targetDate);
+        const shiftId = "s_" + Date.now() + "_" + w;
+        const labelSlot = slot + (repeatWeekly && w > 0 ? " (Replica sett. +" + w + ")" : "");
+
+        if (!isVol) {
+          state.shifts = state.shifts.filter(function(existing) {
+            const eu = getUserById(existing.userId);
+            return !(existing.date === targetDate && (!eu || eu.role !== "Volontario"));
+          });
+        } else {
+          state.shifts = state.shifts.filter(function(existing) {
+            return !(existing.date === targetDate && existing.userId === userId);
+          });
+        }
+
+        state.shifts.push({
+          id: shiftId,
+          date: targetDate,
+          timeWindow: win.label,
+          slot: labelSlot,
+          userId: userId,
+          hours: hours,
+          status: autoOk ? "Confermato" : "In attesa conferma",
+          approvedBy: autoOk ? "Auto-approvazione" : "",
+          changeRequest: "",
+          pendingNotify: false
+        });
+
+        if (!autoOk && w === 0 && !hasActiveShiftInviteForUserAndDate(userId, targetDate, shiftId)) {
+          state.notifications.unshift({
+            id: "n_" + Date.now() + "_" + w,
+            toUserId: userId,
+            type: "shift_confirm",
+            shiftId: shiftId,
+            text: "Nuovo turno assegnato il " + targetDate + " (" + win.label + ", " + hours + "h). Conferma o segnala modifica.",
+            date: "Adesso",
+            read: false
+          });
+        }
+      }
+
+      if (autoOk) {
+        state.notifications.unshift({
+          id: "n_" + Date.now(),
+          toUserId: userId,
+          type: "info",
+          text: "Turno programmato dal " + date + " — " + slot + (repeatWeekly ? " (replicato 4 settimane)" : ""),
+          date: "Adesso",
+          read: false
+        });
+      }
+
+      saveState();
+      render();
+    }
+
+    function managerChangeDayOperator(dateStr, newUserId) {
+      if (!isCurrentUserManager() || !dateStr || !newUserId) return;
+      const win = standardWindowForDate(dateStr);
+      const user = getUserById(newUserId);
+      const isVol = Boolean(user && user.role === "Volontario");
+      const autoOk = Boolean(user && user.autoApproveShifts);
+
+      if (isVol) {
+        const alreadyVol = state.shifts.some(function(s) { return s.date === dateStr && s.userId === newUserId; });
+        if (!alreadyVol) {
+          const newVolShiftId = "sv_" + dateStr.replace(/-/g, "_") + "_" + Date.now();
+          state.shifts.push({
+            id: newVolShiftId,
+            date: dateStr,
+            timeWindow: win.label,
+            slot: "Supporto volontario",
+            userId: newUserId,
+            hours: 4,
+            status: "In attesa conferma",
+            approvedBy: "",
+            changeRequest: "",
+            pendingNotify: !hasActiveShiftInviteForUserAndDate(newUserId, dateStr, newVolShiftId)
+          });
+        }
+        saveState();
+        render();
+        return;
+      }
+
+      const existing = state.shifts.find(function(s) {
+        const eu = getUserById(s.userId);
+        return s.date === dateStr && (!eu || eu.role !== "Volontario");
+      });
+      if (existing) {
+        const alreadyInvited = hasActiveShiftInviteForUserAndDate(newUserId, dateStr, existing.id);
+        state.shifts = state.shifts.map(function(s) {
+          if (s.id !== existing.id) return s;
+          return Object.assign({}, s, {
+            userId: newUserId,
+            timeWindow: win.label,
+            status: autoOk ? "Confermato" : "In attesa conferma",
+            approvedBy: autoOk ? "Auto-approvazione" : "",
+            changeRequest: "",
+            pendingNotify: !autoOk && !alreadyInvited
+          });
+        });
+      } else {
+        const newOpShiftId = "s_" + dateStr.replace(/-/g, "_") + "_" + Date.now();
+        const alreadyInvitedNew = hasActiveShiftInviteForUserAndDate(newUserId, dateStr, newOpShiftId);
+        state.shifts.push({
+          id: newOpShiftId,
+          date: dateStr,
+          timeWindow: win.label,
+          slot: "Giro cibo & rifugi",
+          userId: newUserId,
+          hours: 4,
+          status: autoOk ? "Confermato" : "In attesa conferma",
+          approvedBy: autoOk ? "Auto-approvazione" : "",
+          changeRequest: "",
+          pendingNotify: !autoOk && !alreadyInvitedNew
+        });
+      }
+
+      saveState();
+      render();
+    }
+
+    function switchUser(id) {
+      const u = getUserById(id);
+      if (u && u.role === "Responsabile") {
+        if (!enpappPromptManagerPassword(function() {
+          state.currentUserId = id;
+          state.zone = "manager";
+          state.view = "home";
+          state.filterOperatorId = "";
+          state.filterStatus = "";
+          state.registrationModalOpen = false;
+          saveState();
+          render();
+        })) {
+          render();
+        }
+        return;
+      }
+
+      enpappManagerPasswordUnlocked = false;
+      state.currentUserId = id;
+      if (u && u.role === "Volontario") {
+        state.zone = "volunteer";
+      } else {
+        state.zone = "operator";
+      }
+      state.view = "home";
+      state.filterOperatorId = "";
+      state.filterStatus = "";
+      state.registrationModalOpen = false;
+      saveState();
+      render();
+    }
+
+    function setZone(targetZone) {
+      if (targetZone === "manager") {
+        if (!isCurrentUserManager()) {
+          alert("Accesso riservato ai Responsabili. Seleziona un account Responsabile e inserisci la password.");
+          return;
+        }
+        enpappPromptManagerPassword(function() {
+          state.zone = "manager";
+          state.view = "home";
+          state.filterOperatorId = "";
+          state.filterStatus = "";
+          state.registrationMessage = "";
+          saveState();
+          render();
+        });
+        return;
+      }
+
+      if (targetZone === "volunteer") {
+        if (isCurrentUserManager()) {
+          alert("I Responsabili operano nella Sezione Responsabili.");
+          return;
+        }
+        if (!isCurrentUserVolunteer()) {
+          alert("Puoi accedere solo alla Sezione del tuo ruolo (Affidatario).");
+          return;
+        }
+      }
+
+      if (targetZone === "operator") {
+        if (isCurrentUserManager()) {
+          alert("I Responsabili operano nella Sezione Responsabili.");
+          return;
+        }
+        if (isCurrentUserVolunteer()) {
+          alert("Puoi accedere solo alla Sezione del tuo ruolo (Volontario).");
+          return;
+        }
+      }
+
+      if (state.zone === targetZone && state.view !== "home") {
+        state.view = "home";
+        state.filterOperatorId = "";
+        state.filterStatus = "";
+        state.registrationMessage = "";
+        saveState();
+        render();
+        return;
+      }
+      state.zone = targetZone;
+      state.view = "home";
+      state.filterOperatorId = "";
+      state.filterStatus = "";
+      state.registrationMessage = "";
+      saveState();
+      render();
+    }
+
+    function submitOperatorRegistration(e) {
+      e.preventDefault();
+      const nameEl = document.getElementById("regName");
+      const phoneEl = document.getElementById("regPhone");
+      const emailEl = document.getElementById("regEmail");
+      const roleEl = document.getElementById("regRole");
+      const pwdEl = document.getElementById("regManagerPassword");
+      const hoursEl = document.getElementById("regHours");
+      const courtRefEl = document.getElementById("regCourtRef");
+      const notesEl = document.getElementById("regNotes");
+
+      const name = nameEl ? nameEl.value.trim() : "";
+      const phone = phoneEl ? phoneEl.value.trim() : "";
+      const email = emailEl ? emailEl.value.trim() : "";
+      const chosenRole = normalizeRoleChoice(roleEl ? roleEl.value : "Operatore");
+      const managerPwd = pwdEl ? pwdEl.value.trim() : "";
+      const courtHours = chosenRole === "Operatore" ? Math.max(0, parseFloat(hoursEl ? hoursEl.value : 0) || 0) : 0;
+      const courtRef = courtRefEl ? courtRefEl.value.trim() : "";
+      const notes = notesEl ? notesEl.value.trim() : "";
+
+      if (!name || !phone) {
+        alert("Compila tutti i campi necessari: Nome e Cognome e Telefono (l'e-mail è facoltativa).");
+        return;
+      }
+
+      if (chosenRole === "Responsabile") {
+        if (managerPwd !== ENPAPP_MANAGER_ACCESS_PASSWORD) {
+          alert("Per registrarti come Responsabile devi inserire la password corretta.");
+          return;
+        }
+        enpappManagerPasswordUnlocked = true;
+      }
+
+      const newId = "u_req_" + Date.now();
+      const suffix = chosenRole === "Responsabile"
+        ? " (Responsabile - Richiesta)"
+        : (chosenRole === "Volontario" ? " (Volontario - Richiesta)" : " (Richiesta)");
+
+      state.users.push({
+        id: newId,
+        name: name + suffix,
+        phone: phone,
+        email: email,
+        role: chosenRole,
+        status: "In attesa approvazione",
+        autoApproveShifts: false,
+        courtTotalHours: courtHours,
+        courtRef: chosenRole === "Operatore" ? (courtRef || "Riferimento tribunale da verificare") : "",
+        notes: notes || ("Richiesta registrazione " + roleDisplayLabel(chosenRole))
+      });
+
+      const summaryMsg = "Richiesta registrazione (" + roleDisplayLabel(chosenRole) + ") da accettare — Nome e Cognome: " + name + ", Telefono: " + phone + (email ? ", E-mail: " + email : "") + (chosenRole === "Operatore" ? ", Monte ore: " + courtHours + "h" : "");
+
+      ["u_simonetta", "u_luisa"].forEach(function(mgrId, idx) {
+        state.notifications.unshift({
+          id: "n_reg_" + Date.now() + "_" + idx,
+          toUserId: mgrId,
+          type: "reg_approve",
+          regUserId: newId,
+          text: summaryMsg,
+          date: "Adesso",
+          read: false
+        });
+      });
+
+      state.registrationSubmitted = true;
+      state.registrationModalOpen = false;
+      saveState();
+      render();
+    }
+
+    function toggleRegPasswordField() {
+      const roleSel = document.getElementById("regRole");
+      const box = document.getElementById("regManagerPasswordWrap");
+      const hoursWrap = document.getElementById("regCourtHoursWrap");
+      if (!roleSel || !box) return;
+      const isMgr = roleSel.value === "Responsabile";
+      const isOp = roleSel.value === "Operatore";
+      box.style.display = isMgr ? "block" : "none";
+      if (hoursWrap) hoursWrap.style.display = isOp ? "block" : "none";
+    }
+
+    function renderRegistrationPopup() {
+      if (!state.registrationModalOpen) return "";
+      return '<div class="reg-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="regModalTitle">' +
+        '<div class="reg-modal-card">' +
+          '<div class="item-top" style="margin-bottom:8px;">' +
+            '<h2 id="regModalTitle" class="card-title" style="margin:0;">Richiesta registrazione</h2>' +
+            '<button type="button" class="btn btn-ghost" style="padding:5px 10px; font-size:0.82rem;" onclick="closeRegistrationPopup()">Chiudi</button>' +
+          '</div>' +
+          '<p style="font-size:0.86rem; color:var(--muted); margin:0 0 12px;">Seleziona il ruolo (<strong>Volontario</strong>, <strong>Affidatario</strong> o <strong>Responsabile</strong> con password) e compila i campi necessari per inviare la richiesta ai Responsabili.</p>' +
+          '<form class="form-grid" onsubmit="submitOperatorRegistration(event)">' +
+            '<div class="form-grid two">' +
+              '<div>' +
+                '<label for="regRole">Ruolo richiesto *</label>' +
+                '<select id="regRole" onchange="toggleRegPasswordField()">' +
+                  '<option value="Operatore">Affidatario</option>' +
+                  '<option value="Volontario">Volontario</option>' +
+                  '<option value="Responsabile">Responsabile (richiede password)</option>' +
+                '</select>' +
+              '</div>' +
+              '<div id="regManagerPasswordWrap" style="display:none;">' +
+                '<label for="regManagerPassword">Password Responsabili *</label>' +
+                '<input id="regManagerPassword" type="password" placeholder="Inserisci password responsabili" />' +
+              '</div>' +
+            '</div>' +
+            '<div class="form-grid two">' +
+              '<div>' +
+                '<label for="regName">Nome e Cognome *</label>' +
+                '<input id="regName" type="text" placeholder="Es. Marco Rossi" required />' +
+              '</div>' +
+              '<div>' +
+                '<label for="regPhone">Telefono *</label>' +
+                '<input id="regPhone" type="text" placeholder="Es. 340 1234567" required />' +
+              '</div>' +
+            '</div>' +
+            '<div class="form-grid two">' +
+              '<div>' +
+                '<label for="regEmail">E-mail (facoltativa)</label>' +
+                '<input id="regEmail" type="email" placeholder="Es. nome@esempio.it" />' +
+              '</div>' +
+              '<div id="regCourtHoursWrap">' +
+                '<label for="regHours">Monte ore tribunale (ore)</label>' +
+                '<input id="regHours" type="number" step="1" min="0" value="160" />' +
+              '</div>' +
+            '</div>' +
+            '<div>' +
+              '<label for="regCourtRef">Riferimento ordinanza / tribunale (se affidatario)</label>' +
+              '<input id="regCourtRef" type="text" placeholder="Es. Fascicolo / Ordinanza" />' +
+            '</div>' +
+            '<div>' +
+              '<label for="regNotes">Note / disponibilità</label>' +
+              '<input id="regNotes" type="text" placeholder="Es. Disponibile pomeriggi o weekend" />' +
+            '</div>' +
+            '<div class="row-actions">' +
+              '<button type="submit" class="btn btn-sky" style="flex:1;">Invia richiesta registrazione</button>' +
+              '<button type="button" class="btn btn-ghost" onclick="closeRegistrationPopup()">Annulla</button>' +
+            '</div>' +
+          '</form>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function renderTopbar() {
+      const approvedUsers = state.users.filter(function(u) { return u.status === "Approvato"; });
+      const pendingUsers = state.users.filter(function(u) { return u.status !== "Approvato"; });
+      const selectableUsers = approvedUsers.concat(pendingUsers);
+      const isMgrUser = isCurrentUserManager();
+      const isVolUser = isCurrentUserVolunteer();
+      const canEnterManager = isMgrUser;
+      const canEnterVolunteer = isVolUser;
+      const canEnterOperator = !isMgrUser && !isVolUser;
+
+      return '<header class="topbar">' +
+        '<div class="brand-block">' +
+          '<div>' +
+            '<h1 class="brand-title">Forte Marghera • Gestione &amp; Giro</h1>' +
+            '<p class="brand-sub">Operatività, turni e manutenzioni</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="top-actions">' +
+          renderEnpaLogo() +
+          '<select aria-label="Utente attivo" style="width:auto; padding:8px 10px; font-size:0.86rem; font-weight:700;" onchange="switchUser(this.value)">' +
+            selectableUsers.map(function(u) {
+              const roleLabel = roleDisplayLabel(u.role);
+              const tag = u.status === "Approvato" ? roleLabel : u.status;
+              return '<option value="' + u.id + '"' + (u.id === state.currentUserId ? ' selected' : '') + '>' +
+                escapeHtml(u.name) + ' (' + escapeHtml(tag) + ')' +
+              '</option>';
+            }).join("") +
+          '</select>' +
+          (state.view !== "home" ? '<button type="button" class="btn btn-home" style="font-weight:800;" onclick="setView('home')">← Home</button>' : '') +
+        '</div>' +
+      '</header>' +
+
+      '<div class="zone-switcher" role="tablist" aria-label="Sezioni">' +
+        '<button type="button" class="zone-btn ' + (state.zone === "operator" ? "active-op" : "") + ' ' + (!canEnterOperator ? "locked" : "") + '" onclick="setZone('operator')">' +
+          '<span>Sezione Affidatari</span>' +
+        '</button>' +
+        '<button type="button" class="zone-btn ' + (state.zone === "volunteer" ? "active-vol" : "") + ' ' + (!canEnterVolunteer ? "locked" : "") + '" onclick="setZone('volunteer')">' +
+          '<span>Sezione Volontari</span>' +
+        '</button>' +
+        '<button type="button" class="zone-btn ' + (state.zone === "manager" ? "active-mgr" : "") + ' ' + (!canEnterManager ? "locked" : "") + '" onclick="setZone('manager')">' +
+          '<span>Sezione Responsabili</span>' +
+        '</button>' +
+      '</div>';
+    }
+
+</script>
 
   <script>
     if ("serviceWorker" in navigator) {
