@@ -3,6 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#3D6E5D" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ENPApp" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <title>Gestione Forte Marghera &amp; Giro • ENPA</title>
   <style>
     :root {
@@ -1555,7 +1562,7 @@
         });
       }
 
-      if (Array.isArray(tablesData.shifts) && tablesData.shifts.length) {
+      if (Array.isArray(tablesData.shifts)) {
         next.shifts = tablesData.shifts.map(function(row) {
           return {
             id: row.id,
@@ -1573,7 +1580,7 @@
         });
       }
 
-      if (Array.isArray(tablesData.maintenances) && tablesData.maintenances.length) {
+      if (Array.isArray(tablesData.maintenances)) {
         next.maintenances = tablesData.maintenances.map(function(row) {
           return {
             id: row.id,
@@ -4714,6 +4721,16 @@ function render() {
 
     render();
     syncFromSupabaseOnStartup();
+  </script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function() {
+        navigator.serviceWorker.register("/enpapp/sw.js").catch(function(err) {
+          console.warn("Registrazione Service Worker non riuscita:", err);
+        });
+      });
+    }
   </script>
 </body>
 </html>
