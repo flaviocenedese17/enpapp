@@ -3284,7 +3284,6 @@ function renderOperatorHoursSummaryCard() {
           '<span class="badge ' + (missingTotal === 0 && courtTotal > 0 ? "ok" : "warn") + '">Mancano totali: ' + missingTotal.toFixed(1) + ' h</span>' +
         '</div>' +
         '<div class="hours-stats">' +
-          '<span>Monte ore tribunale: <strong>' + courtTotal.toFixed(1) + ' h</strong></span>' +
           '<span>Lavorate da inizio: <strong>' + workedTotal.toFixed(1) + ' h</strong></span>' +
           '<span>Mese (' + escapeHtml(formatMonthLabel(state.selectedMonth)) + '): <strong>' + workedMonth.toFixed(1) + ' h</strong></span>' +
         '</div>' +
@@ -3307,18 +3306,7 @@ function renderOperatorHoursSummaryCard() {
           '</div>'
         : "";
 
-      const courtSectionHtml = isOperator
-        ? '<div class="form-grid two">' +
-            '<div>' +
-              '<label for="regHours">Monte ore tribunale (ore)</label>' +
-              '<input id="regHours" type="number" step="1" min="0" value="0" />' +
-            '</div>' +
-            '<div>' +
-              '<label for="regCourtRef">Riferimento ordinanza / tribunale</label>' +
-              '<input id="regCourtRef" type="text" placeholder="Es. Fascicolo / Ordinanza" />' +
-            '</div>' +
-          '</div>'
-        : "";
+      const courtSectionHtml = "";
 
       return '<div class="reg-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="regModalTitle">' +
         '<div class="reg-modal-card">' +
@@ -3357,7 +3345,6 @@ function renderOperatorHoursSummaryCard() {
               '<label for="regEmail">E-mail (facoltativa)</label>' +
               '<input id="regEmail" type="email" placeholder="Es. nome@esempio.it" />' +
             '</div>' +
-            courtSectionHtml +
             '<div>' +
               '<label for="regNotes">Note / disponibilità</label>' +
               '<input id="regNotes" type="text" placeholder="Es. Disponibile pomeriggi o weekend" />' +
@@ -3427,8 +3414,8 @@ function renderOperatorHoursSummaryCard() {
             '<button type="button" class="big-btn mgr-card" onclick="setView(\'mgr_docs_reg\')">' +
               '<span class="big-icon">📂</span>' +
               '<span>' +
-                '<span class="big-label">Registrazioni &amp; Documenti Tribunale (' + pendingCount + ' in attesa)</span>' +
-                '<span class="big-hint">Dati affidatari, approvazione richieste e archivio documenti tribunale riservato ai Responsabili</span>' +
+                '<span class="big-label">Registrazioni &amp; Schede Affidatari (' + pendingCount + ' in attesa)</span>' +
+                '<span class="big-hint">Dati affidatari e approvazione richieste riservata ai Responsabili</span>' +
               '</span>' +
             '</button>' +
           '</section>';
@@ -3543,53 +3530,30 @@ function renderOperatorHoursSummaryCard() {
     function renderManagerDocsAndRegistrations() {
       const operators = getOperators();
       const pendingOps = getPendingOperators();
-      const docs = state.courtDocuments || [];
-
-            const allAffidatariOptions = pendingOps.concat(operators).map(function(u) {
-        const cleanName = String(u.name || "").replace(/\s*\(Richiesta\)\s*$/i, "").trim();
-        return { rawName: u.name, cleanName: cleanName };
-      });
-
-      const seenAff = {};
-      const affidatariList = [];
-      allAffidatariOptions.forEach(function(item) {
-        if (item.cleanName && !seenAff[item.cleanName]) {
-          seenAff[item.cleanName] = true;
-          affidatariList.push(item.cleanName);
-        }
-      });
-
-      const filteredDocs = docs.filter(function(d) {
-        if (!state.filterDocOperator) return true;
-        return String(d.operatorName || "").toLowerCase() === String(state.filterDocOperator || "").toLowerCase();
-      });
 
       const selectedUser = state.selectedDocUserId ? getUserById(state.selectedDocUserId) : null;
       const selectedCleanName = selectedUser
         ? String(selectedUser.name || "").replace(/\s*\(Richiesta\)\s*$/i, "").trim()
-        : (state.filterDocOperator || "");
+        : "";
 
       const selectedSheetHtml = selectedUser
         ? '<div class="card" style="border:2px solid var(--plum); background:#FAF8FF;">' +
             '<div class="item-top">' +
               '<div>' +
-                '<span class="badge" style="margin-bottom:4px;">Scheda affidatario &amp; Documenti</span>' +
+                '<span class="badge" style="margin-bottom:4px;">Scheda affidatario</span>' +
                 '<h2 class="card-title" style="margin:0;">' + escapeHtml(selectedCleanName || selectedUser.name) + '</h2>' +
               '</div>' +
               '<button type="button" class="btn btn-home" onclick="setView(&#39;home&#39;)">← Home</button>' +
             '</div>' +
             '<div style="font-size:0.88rem; margin-top:6px;">' +
               'Stato: <span class="badge ' + statusBadgeClass(selectedUser.status) + '">' + escapeHtml(selectedUser.status) + '</span> • ' +
-              'Telefono: <strong>' + escapeHtml(selectedUser.phone || "Non indicato") + '</strong> • ' +
-              'Monte ore tribunale: <strong>' + escapeHtml(selectedUser.courtTotalHours || 0) + ' h</strong>' +
+              'Telefono: <strong>' + escapeHtml(selectedUser.phone || "Non indicato") + '</strong>' +
             '</div>' +
-            (selectedUser.courtRef ? '<div style="font-size:0.84rem; color:var(--muted); margin-top:3px;">Pratica/Tribunale: ' + escapeHtml(selectedUser.courtRef) + '</div>' : '') +
             (selectedUser.notes ? '<div style="font-size:0.84rem; color:var(--muted); margin-top:2px;">Note: ' + escapeHtml(selectedUser.notes) + '</div>' : '') +
             '<div class="row-actions">' +
               (selectedUser.status !== "Approvato"
-                ? '<button type="button" class="btn btn-sage" style="padding:6px 12px; font-size:0.82rem;" onclick="approveOperatorRegistration(\'' + selectedUser.id + '\')">Approva affidatario</button>'
+                ? '<button type="button" class="btn btn-sage" style="padding:6px 12px; font-size:0.82rem;" onclick="approveOperatorRegistration('' + selectedUser.id + '')">Approva affidatario</button>'
                 : '') +
-              '<a class="btn btn-ghost" style="padding:6px 12px; font-size:0.82rem;" href="#docTitle">Carica documento per ' + escapeHtml(selectedCleanName || "affidatario") + '</a>' +
             '</div>' +
           '</div>'
         : "";
@@ -3599,11 +3563,11 @@ function renderOperatorHoursSummaryCard() {
         '<div class="item-top">' +
           '<h2 class="card-title" style="margin:0;">Richieste di registrazione &amp; Dati affidatari (Riservato Responsabili)</h2>' +
           '<div style="display:flex; align-items:center; gap:6px;">' +
-            '<span class="badge">Solo Simonetta / Luisa</span>' +
+            '<span class="badge">Riservato Responsabili</span>' +
             '<button type="button" class="btn btn-home" style="padding:6px 11px; font-size:0.82rem;" onclick="setView(&#39;home&#39;)">← Home</button>' +
           '</div>' +
         '</div>' +
-        '<p style="font-size:0.85rem; color:var(--muted); margin:4px 0 12px;">Queste schede anagrafiche e relative al tribunale sono visibili esclusivamente ai Responsabili.</p>' +
+        '<p style="font-size:0.85rem; color:var(--muted); margin:4px 0 12px;">Queste schede anagrafiche sono visibili esclusivamente ai Responsabili.</p>' +
 
         '<div class="item-list">' +
           pendingOps.concat(operators).map(function(u) {
@@ -3615,77 +3579,16 @@ function renderOperatorHoursSummaryCard() {
               '</div>' +
               '<div style="font-size:0.88rem;">' +
                 'Telefono: <strong>' + escapeHtml(u.phone || "Non indicato") + '</strong> • ' +
-                'E-mail: <strong>' + escapeHtml(u.email || "Non indicata (facoltativa)") + '</strong> • ' +
-                'Monte ore tribunale: <strong>' + escapeHtml(u.courtTotalHours || 0) + ' h</strong>' +
+                'E-mail: <strong>' + escapeHtml(u.email || "Non indicata (facoltativa)") + '</strong>' +
               '</div>' +
-              (u.courtRef ? '<div style="font-size:0.84rem; color:var(--muted); margin-top:3px;">Pratica/Tribunale: ' + escapeHtml(u.courtRef) + '</div>' : '') +
               (u.notes ? '<div style="font-size:0.84rem; color:var(--muted); margin-top:2px;">Note: ' + escapeHtml(u.notes) + '</div>' : '') +
               (isPending
                 ? '<div class="row-actions">' +
-                    '<button type="button" class="btn btn-sage" style="padding:6px 12px; font-size:0.82rem;" onclick="approveOperatorRegistration(\'' + u.id + '\')">Approva affidatario</button>' +
+                    '<button type="button" class="btn btn-sage" style="padding:6px 12px; font-size:0.82rem;" onclick="approveOperatorRegistration('' + u.id + '')">Approva affidatario</button>' +
                   '</div>'
                 : '') +
             '</div>';
           }).join("") +
-        '</div>' +
-      '</div>' +
-
-      '<div class="card">' +
-        '<h2 class="card-title">Carica documento del tribunale (solo Responsabili)</h2>' +
-        '<form class="form-grid" onsubmit="uploadCourtDocument(event)">' +
-          '<div class="form-grid two">' +
-            '<div>' +
-              '<label for="docTitle">Titolo documento</label>' +
-              '<input id="docTitle" type="text" placeholder="Es. Verbale / Ordinanza tribunale" required />' +
-            '</div>' +
-            '<div>' +
-              '<label for="docOperatorName">Affidatario di riferimento</label>' +
-              '<select id="docOperatorName" required>' +
-                '<option value="">Seleziona affidatario...</option>' +
-                affidatariList.map(function(name) {
-                  return '<option value="' + escapeHtml(name) + '"' + (selectedCleanName === name ? ' selected' : '') + '>' + escapeHtml(name) + '</option>';
-                }).join("") +
-              '</select>' +
-            '</div>' +
-          '</div>' +
-          '<div>' +
-            '<label for="docFile">Allega file documento (esempio o documento reale)</label>' +
-            '<input id="docFile" type="file" accept=".txt,.pdf,.jpg,.jpeg,.png,.doc,.docx" />' +
-          '</div>' +
-          '<div>' +
-            '<label for="docTextNote">Estratto / note riservate del documento</label>' +
-            '<textarea id="docTextNote" rows="2" placeholder="Annotazioni riservate ai Responsabili..."></textarea>' +
-          '</div>' +
-          '<button type="submit" class="btn btn-plum">Salva documento nell\'archivio riservato</button>' +
-        '</form>' +
-      '</div>' +
-
-      '<div class="card">' +
-        '<div class="item-top">' +
-          '<h2 class="card-title" style="margin:0;">Archivio documenti tribunale (' + filteredDocs.length + (state.filterDocOperator ? ' su ' + docs.length : '') + ') — Accesso esclusivo Responsabili</h2>' +
-          '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
-            '<label for="docFilterAffidatario" style="margin:0; font-size:0.8rem;">Filtra per affidatario:</label>' +
-            '<select id="docFilterAffidatario" style="width:auto; padding:6px 10px; font-size:0.84rem;" onchange="setFilterDocOperator(this.value)">' +
-              '<option value="">Tutti gli affidatari</option>' +
-              affidatariList.map(function(name) {
-                return '<option value="' + escapeHtml(name) + '"' + (state.filterDocOperator === name ? ' selected' : '') + '>' + escapeHtml(name) + '</option>';
-              }).join("") +
-            '</select>' +
-          '</div>' +
-        '</div>' +
-        '<div class="item-list" style="margin-top:10px;">' +
-          (!filteredDocs.length
-            ? '<p style="color:var(--muted); margin:0;">Nessun documento trovato per il filtro selezionato.</p>'
-            : filteredDocs.map(function(d) {
-                return '<div class="item-box">' +
-                  '<div class="item-top">' +
-                    '<strong>' + escapeHtml(d.title) + '</strong>' +
-                    '<span class="badge">Affidatario: ' + escapeHtml(d.operatorName) + '</span>' +
-                  '</div>' +
-                  '<div style="font-size:0.84rem; color:var(--muted);">File: <strong>' + escapeHtml(d.fileName) + '</strong> • Caricato il ' + escapeHtml(d.uploadedAt) + ' da ' + escapeHtml(d.uploadedBy) + '</div>' +
-                  '<div class="doc-preview">' + escapeHtml(d.summary) + '</div>' +
-                '</div>';
-              }).join("")) +
         '</div>' +
       '</div>';
     }
@@ -3714,7 +3617,7 @@ function renderOperatorHoursSummaryCard() {
             '<h2 class="card-title" style="margin:0;">Calendario volontari &amp; affidatario (' + escapeHtml(formatMonthLabel(state.selectedMonth)) + ')</h2>' +
             renderMonthNavigator() +
           '</div>' +
-          '<p style="font-size:0.85rem; color:var(--muted); margin:4px 0 12px;">Nessun monte ore del tribunale per i volontari. Ogni giornata mostra i volontari in turno (2–4+) con l\'<strong>affidatario evidenziato</strong>.</p>' +
+          '<p style="font-size:0.85rem; color:var(--muted); margin:4px 0 12px;">Ogni giornata mostra i volontari in turno (2–4+) con l\'<strong>affidatario evidenziato</strong>.</p>' +
 
           '<div class="item-list">' +
             (!sortedDates.length
@@ -4262,17 +4165,8 @@ function renderOperatorHoursSummaryCard() {
                 return '<div class="op-col">' +
                   '<div class="op-col-head">' +
                     '<div class="op-col-name">' + escapeHtml(u.name) + '</div>' +
-                    '<div class="op-col-metric"><span>Tribunale:</span><strong>' + courtTotal.toFixed(1) + ' h</strong></div>' +
                     '<div class="op-col-metric"><span>Da inizio:</span><strong>' + workedTotal.toFixed(1) + ' h</strong></div>' +
                     '<div class="op-col-metric"><span>Mese:</span><strong>' + workedMonth.toFixed(1) + ' h</strong></div>' +
-                    '<div class="op-col-metric"><span>Mancano tot.:</span><strong>' + missingTotal.toFixed(1) + ' h</strong></div>' +
-                    '<div class="row-actions" style="margin-top:8px;">' +
-                      '<input id="court_' + u.id + '" type="number" step="1" min="0" style="width:76px; padding:4px 6px; font-size:0.8rem;" value="' + courtTotal + '" />' +
-                      '<button class="btn btn-plum" style="padding:4px 8px; font-size:0.76rem;" onclick="updateUserCourtHours(\'' + u.id + '\')">Salva</button>' +
-                    '</div>' +
-                    '<div style="margin-top:6px;">' +
-                      '<button class="btn btn-sky" style="width:100%; padding:5px 7px; font-size:0.75rem;" onclick="sendHoursReminderToOperator(\'' + u.id + '\', \'\')">Sollecito ore</button>' +
-                    '</div>' +
                     '<div style="margin-top:6px;">' +
                       '<button class="btn btn-ghost" style="width:100%; padding:4px 6px; font-size:0.74rem;" onclick="toggleUserAutoApprove(\'' + u.id + '\')">' +
                         (u.autoApproveShifts ? "Auto-approv.: ON" : "Auto-approv.: OFF") +
