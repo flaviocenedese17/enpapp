@@ -1188,13 +1188,15 @@
 
     function defaultState() {
       return {
+        authenticated: false,
+        authUserId: "",
         zone: "operator", // "operator" | "volunteer" | "manager"
         view: "home",
         rulesTab: "map",
         selectedStop: "1",
         selectedMonth: "2026-12",
         generatedMonths: { "2026-12": true, "2027-01": true, "2027-02": true },
-        currentUserId: "u_flavio",
+        currentUserId: "",
         filterOperatorId: "",
         filterStatus: "",
         registrationModalOpen: false,
@@ -1205,6 +1207,7 @@
         users: [
           {
             id: "u_simonetta",
+            password: "",
             name: "Simonetta",
             phone: "333 8148692",
             role: "Responsabile",
@@ -1216,6 +1219,7 @@
           },
           {
             id: "u_luisa",
+            password: "",
             name: "Luisa",
             phone: "339 4588776",
             role: "Responsabile",
@@ -1227,6 +1231,7 @@
           },
           {
             id: "u_flavio",
+            password: "",
             name: "Flavio",
             phone: "340 1122330",
             role: "Operatore",
@@ -1238,6 +1243,7 @@
           },
           {
             id: "u_giulia",
+            password: "",
             name: "Giulia Verdi",
             phone: "340 5511223",
             role: "Operatore",
@@ -1249,6 +1255,7 @@
           },
           {
             id: "u_matteo",
+            password: "",
             name: "Matteo Bianchi",
             phone: "347 8899001",
             role: "Operatore",
@@ -1260,6 +1267,7 @@
           },
           {
             id: "u_chiara",
+            password: "",
             name: "Chiara Neri",
             phone: "349 2233445",
             role: "Operatore",
@@ -1271,6 +1279,7 @@
           },
           {
             id: "u_paolo",
+            password: "",
             name: "Paolo Conti",
             phone: "335 6677889",
             role: "Operatore",
@@ -1282,6 +1291,7 @@
           },
           {
             id: "u_req_lorenzo",
+            password: "",
             name: "Lorenzo Gallo (Richiesta)",
             phone: "348 6655441",
             email: "",
@@ -1306,6 +1316,7 @@
           },
           {
             id: "u_vol_anna",
+            password: "",
             name: "Anna (Volontaria)",
             phone: "348 1122334",
             role: "Volontario",
@@ -1317,6 +1328,7 @@
           },
           {
             id: "u_vol_luca",
+            password: "",
             name: "Luca (Volontario)",
             phone: "342 9988776",
             role: "Volontario",
@@ -1328,6 +1340,7 @@
           },
           {
             id: "u_vol_sara",
+            password: "",
             name: "Sara (Volontaria)",
             phone: "346 4455667",
             role: "Volontario",
@@ -1339,6 +1352,7 @@
           },
           {
             id: "u_vol_marco",
+            password: "",
             name: "Marco (Volontario)",
             phone: "345 7788990",
             role: "Volontario",
@@ -2139,10 +2153,16 @@ function setView(view) {
         return;
       }
 
+      const regPass = (document.getElementById("regPass") ? document.getElementById("regPass").value : "");
+      if (!regPass) {
+        alert("Inserisci una password per il tuo account.");
+        return;
+      }
       const newId = "u_req_" + Date.now();
       const isMgrRole = (chosenRole === "Responsabile");
       state.users.push({
         id: newId,
+        password: regPass,
         name: isMgrRole ? name : (name + " (Richiesta)"),
         phone: phone,
         email: email,
@@ -2153,6 +2173,13 @@ function setView(view) {
         courtRef: chosenRole === "Operatore" ? (courtRef || "Riferimento tribunale da verificare") : courtRef,
         notes: notes || ("Richiesta registrazione " + (chosenRole === "Operatore" ? "affidatario" : chosenRole.toLowerCase()))
       });
+      if (isMgrRole) {
+        state.currentUserId = newId;
+        state.authUserId = newId;
+        state.authenticated = true;
+        state.zone = "manager";
+        state.view = "home";
+      }
 
       const summaryMsg = "Richiesta registrazione da accettare — Campi necessari compilati: Nome e Cognome (" + name + "), Telefono (" + phone + ")" + (email ? ", E-mail (" + email + ")" : ", E-mail non inserita (facoltativa)") + ", Monte ore: " + courtHours + "h.";
 
@@ -2894,10 +2921,7 @@ function setView(view) {
     }
 
     function resetDemoData() {
-      localStorage.removeItem(STORAGE_KEY);
-      state = defaultState();
-      saveState();
-      render();
+      // Funzione disattivata in modalità operativa
     }
 
     function escapeHtml(str) {
@@ -2932,47 +2956,110 @@ function setView(view) {
       '</div>';
     }
 
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      const uInput = (document.getElementById("loginUsername") ? document.getElementById("loginUsername").value.trim().toLowerCase() : "");
+      const pInput = (document.getElementById("loginPassword") ? document.getElementById("loginPassword").value : "");
+      if (!uInput || !pInput) {
+        alert("Inserisci nome utente e password.");
+        return;
+      }
+      const found = state.users.find(function(u) {
+        const cleanN = String(u.name || "").replace(/\s*\(Richiesta\)\s*$/i, "").trim().toLowerCase();
+        return cleanN === uInput || String(u.id || "").toLowerCase() === uInput;
+      });
+      if (!found) {
+        alert("Utente non trovato. Se non sei ancora registrato, usa la registrazione.");
+        return;
+      }
+      if (found.role === "Responsabile") {
+        if (pInput !== "Enpa17" && (!found.password || found.password !== pInput)) {
+          alert("Password Responsabili non valida.");
+          return;
+        }
+      } else {
+        if (!found.password || found.password !== pInput) {
+          alert("Credenziali non valide o password non impostata.");
+          return;
+        }
+        if (found.status !== "Approvato") {
+          alert("Registrazione in attesa di approvazione da parte di un Responsabile.");
+          return;
+        }
+      }
+      state.authenticated = true;
+      state.authUserId = found.id;
+      state.currentUserId = found.id;
+      if (found.role === "Responsabile") {
+        state.zone = "manager";
+      } else if (found.role === "Volontario") {
+        state.zone = "volunteer";
+      } else {
+        state.zone = "operator";
+      }
+      state.view = "home";
+      saveState();
+      render();
+    }
+
+    function logoutUser() {
+      state.authenticated = false;
+      state.authUserId = "";
+      state.currentUserId = "";
+      state.view = "home";
+      saveState();
+      render();
+    }
+
+    function renderLoginOnlyScreen() {
+      return '<header class="topbar">' +
+        '<div class="brand-block">' +
+          '<div>' +
+            '<h1 class="brand-title">Forte Marghera • Gestione &amp; Giro</h1>' +
+            '<p class="brand-sub">Accesso riservato</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="top-actions">' +
+          renderEnpaLogo() +
+        '</div>' +
+      '</header>' +
+      '<div class="gate-card">' +
+        '<h2 class="card-title" style="margin-bottom:8px;">Accedi o registrati</h2>' +
+        '<p style="font-size:0.9rem; color:var(--muted); margin:0 0 14px;">Inserisci nome utente e password oppure apri la registrazione.</p>' +
+        '<form class="form-grid" style="max-width:420px; margin:0 auto; text-align:left;" onsubmit="handleLoginSubmit(event)">' +
+          '<div>' +
+            '<label for="loginUsername">Nome utente *</label>' +
+            '<input id="loginUsername" type="text" placeholder="Nome utente" required autocomplete="username" />' +
+          '</div>' +
+          '<div>' +
+            '<label for="loginPassword">Password *</label>' +
+            '<input id="loginPassword" type="password" placeholder="Password" required autocomplete="current-password" />' +
+          '</div>' +
+          '<div class="row-actions">' +
+            '<button type="submit" class="btn btn-sage" style="flex:1;">Accedi</button>' +
+            '<button type="button" class="btn btn-sky" onclick="openRegistrationPopup()">Registrazione</button>' +
+          '</div>' +
+        '</form>' +
+      '</div>';
+    }
+
     function renderTopbar() {
-      const approvedUsers = state.users.filter(function(u) { return u.status === "Approvato"; });
-      const unregisteredOps = state.users.filter(function(u) { return u.status !== "Approvato"; });
-      const selectableUsers = approvedUsers.concat(unregisteredOps);
-      const canEnterManager = isCurrentUserManager();
-      const canEnterVolunteer = isCurrentUserVolunteer() || isCurrentUserManager();
-      const canEnterOperator = !isCurrentUserVolunteer();
+      const user = getCurrentUser();
+      const roleLabel = user ? (user.role === "Operatore" ? "Affidatario" : user.role) : "";
 
       return '<header class="topbar">' +
         '<div class="brand-block">' +
           '<div>' +
             '<h1 class="brand-title">Forte Marghera • Gestione &amp; Giro</h1>' +
-            '<p class="brand-sub">Operatività, turni e manutenzioni</p>' +
+            '<p class="brand-sub">' + (user ? (escapeHtml(user.name) + ' • ' + escapeHtml(roleLabel)) : 'Area personale') + '</p>' +
           '</div>' +
         '</div>' +
         '<div class="top-actions">' +
           renderEnpaLogo() +
-          '<select aria-label="Utente attivo" style="width:auto; padding:8px 10px; font-size:0.86rem; font-weight:700;" onchange="switchUser(this.value)">' +
-            selectableUsers.map(function(u) {
-              const roleLabel = u.role === "Operatore" ? "Affidatario" : u.role;
-              const tag = u.status === "Approvato" ? roleLabel : u.status;
-              return '<option value="' + u.id + '"' + (u.id === state.currentUserId ? ' selected' : '') + '>' +
-                escapeHtml(u.name) + ' (' + escapeHtml(tag) + ')' +
-              '</option>';
-            }).join("") +
-          '</select>' +
           (state.view !== "home" ? '<button type="button" class="btn btn-home" style="font-weight:800;" onclick="setView(&#39;home&#39;)">← Home</button>' : '') +
+          '<button type="button" class="btn btn-ghost" style="font-weight:700;" onclick="logoutUser()">Esci</button>' +
         '</div>' +
-      '</header>' +
-
-      '<div class="zone-switcher" role="tablist" aria-label="Sezioni">' +
-        '<button type="button" class="zone-btn ' + (state.zone === "operator" ? "active-op" : "") + ' ' + (!canEnterOperator ? "locked" : "") + '" onclick="setZone(&#39;operator&#39;)">' +
-          '<span>Sezione Affidatari</span>' +
-        '</button>' +
-        '<button type="button" class="zone-btn ' + (state.zone === "volunteer" ? "active-vol" : "") + ' ' + (!canEnterVolunteer ? "locked" : "") + '" onclick="setZone(&#39;volunteer&#39;)">' +
-          '<span>Sezione Volontari</span>' +
-        '</button>' +
-        '<button type="button" class="zone-btn ' + (state.zone === "manager" ? "active-mgr" : "") + ' ' + (!canEnterManager ? "locked" : "") + '" onclick="setZone(&#39;manager&#39;)">' +
-          '<span>Sezione Responsabili</span>' +
-        '</button>' +
-      '</div>';
+      '</header>';
     }
 
     function renderNotificationsBanner() {
@@ -3255,13 +3342,17 @@ function renderOperatorHoursSummaryCard() {
           '<form class="form-grid" onsubmit="submitOperatorRegistration(event)">' +
             '<div class="form-grid two">' +
               '<div>' +
-                '<label for="regName">Nome e Cognome *</label>' +
+                '<label for="regName">Nome e Cognome (Nome utente) *</label>' +
                 '<input id="regName" type="text" placeholder="Es. Marco Rossi" required />' +
               '</div>' +
               '<div>' +
                 '<label for="regPhone">Telefono *</label>' +
                 '<input id="regPhone" type="text" placeholder="Es. 340 1234567" required />' +
               '</div>' +
+            '</div>' +
+            '<div>' +
+              '<label for="regPass">Password account *</label>' +
+              '<input id="regPass" type="password" placeholder="Scegli una password" required autocomplete="new-password" />' +
             '</div>' +
             '<div class="form-grid two">' +
               '<div>' +
@@ -4718,9 +4809,26 @@ function render() {
       const container = document.getElementById("app");
       if (!container) return;
 
-      if (state.zone === "manager" && !isCurrentUserManager()) {
-        state.zone = isCurrentUserVolunteer() ? "volunteer" : "operator";
-        if (state.view.indexOf("mgr_") === 0) state.view = "home";
+      if (!state.authenticated || !state.currentUserId) {
+        container.innerHTML = renderLoginOnlyScreen() + renderRegistrationPopup() +
+          '<footer class="footer-note">ENPApp • Gestione Forte Marghera &amp; Giro</footer>';
+        return;
+      }
+
+      const authU = getCurrentUser();
+      if (!authU || (authU.role !== "Responsabile" && authU.status !== "Approvato")) {
+        state.authenticated = false;
+        container.innerHTML = renderLoginOnlyScreen() + renderRegistrationPopup() +
+          '<footer class="footer-note">ENPApp • Gestione Forte Marghera &amp; Giro</footer>';
+        return;
+      }
+
+      if (authU.role === "Responsabile") {
+        state.zone = "manager";
+      } else if (authU.role === "Volontario") {
+        state.zone = "volunteer";
+      } else {
+        state.zone = "operator";
       }
 
       let bodyHtml = "";
@@ -4752,7 +4860,7 @@ function render() {
       container.innerHTML = renderTopbar() + quickHomeBar + renderAiAssistantBox() + bodyHtml + renderRegistrationPopup() + renderMaintenanceCameraModal() +
         renderAppChangeRequestBox() +
         '<footer class="footer-note">' +
-          'Prototipo locale • <button type="button" class="btn btn-ghost" style="padding:4px 10px; font-size:0.78rem;" onclick="resetDemoData()">Ripristina dati iniziali</button>' +
+          'ENPApp • Gestione Forte Marghera &amp; Giro' +
         '</footer>';
     }
 
