@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.flaviocenedese17.twa",
+    "sha256_cert_fingerprints": ["CD:A9:42:CB:76:EB:4C:EE:BB:E5:23:BD:61:F8:6B:62:96:92:D8:F5:19:5F:E9:EB:46:2E:1A:A2:C4:65:8C:A8"]
+  }
+}]
