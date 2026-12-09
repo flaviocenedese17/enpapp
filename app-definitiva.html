@@ -3552,7 +3552,7 @@ function renderOperatorHoursSummaryCard() {
             (selectedUser.notes ? '<div style="font-size:0.84rem; color:var(--muted); margin-top:2px;">Note: ' + escapeHtml(selectedUser.notes) + '</div>' : '') +
             '<div class="row-actions">' +
               (selectedUser.status !== "Approvato"
-                ? '<button type="button" class="btn btn-sage" style="padding:6px 12px; font-size:0.82rem;" onclick="approveOperatorRegistration('' + selectedUser.id + '')">Approva affidatario</button>'
+                ? '<button type="button" class="btn btn-sage" style="padding:6px 12px; font-size:0.82rem;" onclick="approveOperatorRegistration(&#39;' + selectedUser.id + '&#39;)">Approva affidatario</button>'
                 : '') +
             '</div>' +
           '</div>'
@@ -3584,7 +3584,7 @@ function renderOperatorHoursSummaryCard() {
               (u.notes ? '<div style="font-size:0.84rem; color:var(--muted); margin-top:2px;">Note: ' + escapeHtml(u.notes) + '</div>' : '') +
               (isPending
                 ? '<div class="row-actions">' +
-                    '<button type="button" class="btn btn-sage" style="padding:6px 12px; font-size:0.82rem;" onclick="approveOperatorRegistration('' + u.id + '')">Approva affidatario</button>' +
+                    '<button type="button" class="btn btn-sage" style="padding:6px 12px; font-size:0.82rem;" onclick="approveOperatorRegistration(&#39;' + u.id + '&#39;)">Approva affidatario</button>' +
                   '</div>'
                 : '') +
             '</div>';
