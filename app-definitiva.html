@@ -2123,6 +2123,8 @@ function setView(view) {
       const name = document.getElementById("regName").value.trim();
       const phone = document.getElementById("regPhone").value.trim();
       const email = (document.getElementById("regEmail") ? document.getElementById("regEmail").value.trim() : "");
+      const chosenRole = (document.getElementById("regRole") ? document.getElementById("regRole").value : "Operatore");
+      const mgrPass = (document.getElementById("regMgrPass") ? document.getElementById("regMgrPass").value : "");
       const courtHours = Math.max(0, parseFloat(document.getElementById("regHours").value) || 0);
       const courtRef = document.getElementById("regCourtRef").value.trim();
       const notes = document.getElementById("regNotes").value.trim();
@@ -2132,18 +2134,24 @@ function setView(view) {
         return;
       }
 
+      if (chosenRole === "Responsabile" && mgrPass !== "Enpa17") {
+        alert("Password Responsabili non valida. Inserisci la password corretta per registrarti come Responsabile.");
+        return;
+      }
+
       const newId = "u_req_" + Date.now();
+      const isMgrRole = (chosenRole === "Responsabile");
       state.users.push({
         id: newId,
-        name: name + " (Richiesta)",
+        name: isMgrRole ? name : (name + " (Richiesta)"),
         phone: phone,
         email: email,
-        role: "Operatore",
-        status: "In attesa approvazione",
-        autoApproveShifts: false,
-        courtTotalHours: courtHours,
-        courtRef: courtRef || "Riferimento tribunale da verificare",
-        notes: notes || "Richiesta registrazione affidatario"
+        role: chosenRole,
+        status: isMgrRole ? "Approvato" : "In attesa approvazione",
+        autoApproveShifts: isMgrRole,
+        courtTotalHours: chosenRole === "Operatore" ? courtHours : 0,
+        courtRef: chosenRole === "Operatore" ? (courtRef || "Riferimento tribunale da verificare") : courtRef,
+        notes: notes || ("Richiesta registrazione " + (chosenRole === "Operatore" ? "affidatario" : chosenRole.toLowerCase()))
       });
 
       const summaryMsg = "Richiesta registrazione da accettare — Campi necessari compilati: Nome e Cognome (" + name + "), Telefono (" + phone + ")" + (email ? ", E-mail (" + email + ")" : ", E-mail non inserita (facoltativa)") + ", Monte ore: " + courtHours + "h.";
@@ -2284,6 +2292,14 @@ function setView(view) {
     function sendHoursReminderToOperator(userId, specificDateStr) {
       const op = getUserById(userId);
       if (!op) return;
+      const normDate = specificDateStr || "";
+      const alreadyActiveReminder = (Array.isArray(state.shiftActivityLog) ? state.shiftActivityLog : []).some(function(ev) {
+        return ev && ev.kind === "Sollecito inviato" && !ev.resolved && ev.operatorId === userId && String(ev.dateStr || "") === normDate;
+      });
+      if (alreadyActiveReminder) {
+        alert("Esiste già un sollecito attivo non risolto per " + op.name + (normDate ? (" del " + formatShortDate(normDate)) : "") + ".");
+        return;
+      }
       const dateDetail = specificDateStr ? (" per la giornata del " + formatShortDate(specificDateStr)) : "";
       const stamp = formatNowStamp();
       if (!Array.isArray(state.shiftActivityLog)) {
@@ -2841,6 +2857,13 @@ function setView(view) {
       const sh = state.shifts.find(function(s) { return s.id === shiftId; });
       if (!sh || !sh.userId) return;
       const u = getUserById(sh.userId);
+      const hasUnreadForShift = sh.status !== "Confermato" && state.notifications.some(function(n) {
+        return n && n.shiftId === sh.id && n.toUserId === sh.userId && !n.read;
+      });
+      if (hasUnreadForShift) {
+        alert("Notifica già inviata a " + (u ? u.name : "l'utente") + " per questo turno in attesa di risposta.");
+        return;
+      }
       state.notifications.unshift({
         id: "n_chg_" + Date.now(),
         toUserId: sh.userId,
@@ -2911,7 +2934,7 @@ function setView(view) {
 
     function renderTopbar() {
       const approvedUsers = state.users.filter(function(u) { return u.status === "Approvato"; });
-      const unregisteredOps = state.users.filter(function(u) { return u.role === "Operatore" && u.status !== "Approvato"; });
+      const unregisteredOps = state.users.filter(function(u) { return u.status !== "Approvato"; });
       const selectableUsers = approvedUsers.concat(unregisteredOps);
       const canEnterManager = isCurrentUserManager();
       const canEnterVolunteer = isCurrentUserVolunteer() || isCurrentUserManager();
@@ -3238,6 +3261,20 @@ function renderOperatorHoursSummaryCard() {
               '<div>' +
                 '<label for="regPhone">Telefono *</label>' +
                 '<input id="regPhone" type="text" placeholder="Es. 340 1234567" required />' +
+              '</div>' +
+            '</div>' +
+            '<div class="form-grid two">' +
+              '<div>' +
+                '<label for="regRole">Ruolo richiesto *</label>' +
+                '<select id="regRole">' +
+                  '<option value="Operatore">Affidatario</option>' +
+                  '<option value="Volontario">Volontario</option>' +
+                  '<option value="Responsabile">Responsabile (richiede password)</option>' +
+                '</select>' +
+              '</div>' +
+              '<div>' +
+                '<label for="regMgrPass">Password Responsabili (solo se Responsabile)</label>' +
+                '<input id="regMgrPass" type="password" placeholder="Password Responsabili" autocomplete="off" />' +
               '</div>' +
             '</div>' +
             '<div class="form-grid two">' +
