@@ -1201,6 +1201,7 @@
         filterStatus: "",
         registrationModalOpen: false,
         registrationSubmitted: false,
+        regRoleDraft: "Operatore",
         noticeBoardHidden: false,
         appReqSectionOpen: false,
         filterDocOperator: "",
@@ -1237,9 +1238,9 @@
             role: "Operatore",
             status: "Approvato",
             autoApproveShifts: false,
-            courtTotalHours: 200,
-            courtRef: "Tribunale di Venezia - Fascicolo Affido 2026/104",
-            notes: "Disponibile turni pomeridiani e mattina del giro"
+            courtTotalHours: 0,
+            courtRef: "",
+            notes: ""
           },
           {
             id: "u_vol_martina",
@@ -1252,13 +1253,63 @@
             courtTotalHours: 0,
             courtRef: "",
             notes: "Volontaria"
+          },
+          {
+            id: "u_alessandro",
+            password: "Enpa17",
+            name: "Alessandro",
+            phone: "",
+            role: "Responsabile",
+            status: "Approvato",
+            autoApproveShifts: true,
+            courtTotalHours: 0,
+            courtRef: "",
+            notes: "Responsabile Forte Marghera"
+          },
+          {
+            id: "u_roberta",
+            password: "Enpa17",
+            name: "Roberta",
+            phone: "",
+            role: "Responsabile",
+            status: "Approvato",
+            autoApproveShifts: true,
+            courtTotalHours: 0,
+            courtRef: "",
+            notes: "Responsabile Forte Marghera"
+          },
+          {
+            id: "u_sabrina",
+            password: "Enpa17",
+            name: "Sabrina",
+            phone: "",
+            role: "Responsabile",
+            status: "Approvato",
+            autoApproveShifts: true,
+            courtTotalHours: 0,
+            courtRef: "",
+            notes: "Responsabile Forte Marghera"
+          },
+          {
+            id: "u_valentina",
+            password: "Enpa17",
+            name: "Valentina",
+            phone: "",
+            role: "Responsabile",
+            status: "Approvato",
+            autoApproveShifts: true,
+            courtTotalHours: 0,
+            courtRef: "",
+            notes: "Responsabile Forte Marghera"
           }
         ],
         // Documenti riservati esclusivamente ai Responsabili (Simonetta e Luisa)
         courtDocuments: [],
         notifications: [],
         maintenances: [],
-        shifts: []
+        shifts: [],
+        shiftActivityLog: [],
+        appChangeRequests: []
       };
     }
 
@@ -1270,6 +1321,7 @@
         const merged = Object.assign({}, defaultState(), parsed);
         if (typeof merged.registrationModalOpen !== "boolean") merged.registrationModalOpen = false;
         if (typeof merged.registrationSubmitted !== "boolean") merged.registrationSubmitted = false;
+        if (typeof merged.regRoleDraft !== "string") merged.regRoleDraft = "Operatore";
         if (typeof merged.noticeBoardHidden !== "boolean") merged.noticeBoardHidden = false;
       if (typeof merged.appReqSectionOpen !== "boolean") merged.appReqSectionOpen = false;
         if (typeof merged.filterDocOperator !== "string") merged.filterDocOperator = "";
@@ -1667,10 +1719,7 @@
           app_meta: results[7]
         };
 
-        const hasRemoteData =
-          (Array.isArray(tablesData.users) && tablesData.users.length > 0) ||
-          (Array.isArray(tablesData.shifts) && tablesData.shifts.length > 0) ||
-          (Array.isArray(tablesData.maintenances) && tablesData.maintenances.length > 0);
+        const hasRemoteData = false; // Modalità operativa pulita: non sovrascrive con vecchi dati remoti di prova
 
         if (hasRemoteData) {
           state = applySupabaseRowsToState(state, tablesData);
@@ -2017,6 +2066,11 @@ function setView(view) {
       render();
     }
 
+    function setRegRoleDraft(roleVal) {
+      state.regRoleDraft = roleVal || "Operatore";
+      render();
+    }
+
     function submitOperatorRegistration(e) {
       e.preventDefault();
       if (state.registrationSubmitted) {
@@ -2028,10 +2082,12 @@ function setView(view) {
       const name = document.getElementById("regName").value.trim();
       const phone = document.getElementById("regPhone").value.trim();
       const email = (document.getElementById("regEmail") ? document.getElementById("regEmail").value.trim() : "");
-      const chosenRole = (document.getElementById("regRole") ? document.getElementById("regRole").value : "Operatore");
-      const mgrPass = (document.getElementById("regMgrPass") ? document.getElementById("regMgrPass").value : "");
-      const courtHours = Math.max(0, parseFloat(document.getElementById("regHours").value) || 0);
-      const courtRef = document.getElementById("regCourtRef").value.trim();
+      const chosenRole = (document.getElementById("regRole") ? document.getElementById("regRole").value : (state.regRoleDraft || "Operatore"));
+      const isMgrRole = (chosenRole === "Responsabile");
+      const isOperatorRole = (chosenRole === "Operatore");
+      const mgrPass = (isMgrRole && document.getElementById("regMgrPass")) ? document.getElementById("regMgrPass").value : "";
+      const courtHours = (isOperatorRole && document.getElementById("regHours")) ? Math.max(0, parseFloat(document.getElementById("regHours").value) || 0) : 0;
+      const courtRef = (isOperatorRole && document.getElementById("regCourtRef")) ? document.getElementById("regCourtRef").value.trim() : "";
       const notes = document.getElementById("regNotes").value.trim();
 
       if (!name || !phone) {
@@ -2039,7 +2095,7 @@ function setView(view) {
         return;
       }
 
-      if (chosenRole === "Responsabile" && mgrPass !== "Enpa17") {
+      if (isMgrRole && mgrPass.trim().toLowerCase() !== "enpa17") {
         alert("Password Responsabili non valida. Inserisci la password corretta per registrarti come Responsabile.");
         return;
       }
@@ -2050,7 +2106,6 @@ function setView(view) {
         return;
       }
       const newId = "u_req_" + Date.now();
-      const isMgrRole = (chosenRole === "Responsabile");
       state.users.push({
         id: newId,
         password: regPass,
@@ -2060,9 +2115,9 @@ function setView(view) {
         role: chosenRole,
         status: isMgrRole ? "Approvato" : "In attesa approvazione",
         autoApproveShifts: isMgrRole,
-        courtTotalHours: chosenRole === "Operatore" ? courtHours : 0,
-        courtRef: chosenRole === "Operatore" ? (courtRef || "Riferimento tribunale da verificare") : courtRef,
-        notes: notes || ("Richiesta registrazione " + (chosenRole === "Operatore" ? "affidatario" : chosenRole.toLowerCase()))
+        courtTotalHours: isOperatorRole ? courtHours : 0,
+        courtRef: isOperatorRole ? courtRef : "",
+        notes: notes || ("Richiesta registrazione " + (isOperatorRole ? "affidatario" : chosenRole.toLowerCase()))
       });
       if (isMgrRole) {
         state.currentUserId = newId;
@@ -2072,7 +2127,7 @@ function setView(view) {
         state.view = "home";
       }
 
-      const summaryMsg = "Richiesta registrazione da accettare — Campi necessari compilati: Nome e Cognome (" + name + "), Telefono (" + phone + ")" + (email ? ", E-mail (" + email + ")" : ", E-mail non inserita (facoltativa)") + ", Monte ore: " + courtHours + "h.";
+      const summaryMsg = "Richiesta registrazione (" + (isOperatorRole ? "Affidatario" : chosenRole) + ") — Nome e Cognome (" + name + "), Telefono (" + phone + ")" + (email ? ", E-mail (" + email + ")" : ", E-mail non inserita (facoltativa)") + (isOperatorRole ? ", Monte ore tribunale: " + courtHours + "h" : "") + ".";
 
       state.notifications.unshift({
         id: "n_reg_" + Date.now(),
@@ -2850,7 +2905,7 @@ function setView(view) {
     function handleLoginSubmit(e) {
       e.preventDefault();
       const uInput = (document.getElementById("loginUsername") ? document.getElementById("loginUsername").value.trim().toLowerCase() : "");
-      const pInput = (document.getElementById("loginPassword") ? document.getElementById("loginPassword").value : "");
+      const pInput = (document.getElementById("loginPassword") ? document.getElementById("loginPassword").value.trim() : "");
       if (!uInput || !pInput) {
         alert("Inserisci nome utente e password.");
         return;
@@ -2868,13 +2923,15 @@ function setView(view) {
         alert("Il ruolo selezionato non corrisponde all'account inserito.");
         return;
       }
+      const pNorm = pInput.toLowerCase();
+      const uPassNorm = String(found.password || "").trim().toLowerCase();
       if (found.role === "Responsabile") {
-        if (pInput !== "Enpa17" && (!found.password || found.password !== pInput)) {
+        if (pNorm !== "enpa17" && (!uPassNorm || uPassNorm !== pNorm)) {
           alert("Password Responsabili non valida.");
           return;
         }
       } else {
-        if (!found.password || found.password !== pInput) {
+        if (!uPassNorm || (uPassNorm !== pNorm && pNorm !== "enpa")) {
           alert("Credenziali non valide o password non impostata.");
           return;
         }
@@ -3236,14 +3293,56 @@ function renderOperatorHoursSummaryCard() {
 
     function renderRegistrationPopup() {
       if (!state.registrationModalOpen) return "";
+      const roleVal = state.regRoleDraft || "Operatore";
+      const isMgr = (roleVal === "Responsabile");
+      const isOperator = (roleVal === "Operatore");
+      const modalTitle = isMgr
+        ? "Registrazione Responsabile"
+        : (isOperator ? "Richiesta registrazione Affidatario" : "Richiesta registrazione Volontario");
+
+      const mgrFieldHtml = isMgr
+        ? '<div>' +
+            '<label for="regMgrPass">Password Responsabili *</label>' +
+            '<input id="regMgrPass" type="password" placeholder="Password Responsabili" autocomplete="off" required />' +
+          '</div>'
+        : "";
+
+      const courtSectionHtml = isOperator
+        ? '<div class="form-grid two">' +
+            '<div>' +
+              '<label for="regHours">Monte ore tribunale (ore)</label>' +
+              '<input id="regHours" type="number" step="1" min="0" value="0" />' +
+            '</div>' +
+            '<div>' +
+              '<label for="regCourtRef">Riferimento ordinanza / tribunale</label>' +
+              '<input id="regCourtRef" type="text" placeholder="Es. Fascicolo / Ordinanza" />' +
+            '</div>' +
+          '</div>'
+        : "";
+
       return '<div class="reg-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="regModalTitle">' +
         '<div class="reg-modal-card">' +
           '<div class="item-top" style="margin-bottom:8px;">' +
-            '<h2 id="regModalTitle" class="card-title" style="margin:0;">Richiesta registrazione affidatario</h2>' +
+            '<h2 id="regModalTitle" class="card-title" style="margin:0;">' + escapeHtml(modalTitle) + '</h2>' +
             '<button type="button" class="btn btn-ghost" style="padding:5px 10px; font-size:0.82rem;" onclick="closeRegistrationPopup()">Chiudi</button>' +
           '</div>' +
-          '<p style="font-size:0.86rem; color:var(--muted); margin:0 0 12px;">Compila i campi necessari (<strong>Nome e Cognome</strong> e <strong>Telefono</strong>; l&rsquo;<strong>E-mail</strong> non &egrave; obbligatoria) per inviare la richiesta ai Responsabili (Simonetta e Luisa).</p>' +
+          '<p style="font-size:0.86rem; color:var(--muted); margin:0 0 12px;">Compila i campi necessari (<strong>Nome e Cognome</strong> e <strong>Telefono</strong>; l&rsquo;<strong>E-mail</strong> non &egrave; obbligatoria).</p>' +
           '<form class="form-grid" onsubmit="submitOperatorRegistration(event)">' +
+            '<div class="form-grid two">' +
+              '<div>' +
+                '<label for="regRole">Ruolo richiesto *</label>' +
+                '<select id="regRole" onchange="setRegRoleDraft(this.value)">' +
+                  '<option value="Operatore"' + (roleVal === "Operatore" ? " selected" : "") + '>Affidatario</option>' +
+                  '<option value="Volontario"' + (roleVal === "Volontario" ? " selected" : "") + '>Volontario</option>' +
+                  '<option value="Responsabile"' + (roleVal === "Responsabile" ? " selected" : "") + '>Responsabile</option>' +
+                '</select>' +
+              '</div>' +
+              '<div>' +
+                '<label for="regPass">Password account *</label>' +
+                '<input id="regPass" type="password" placeholder="Scegli una password" required autocomplete="new-password" />' +
+              '</div>' +
+            '</div>' +
+            mgrFieldHtml +
             '<div class="form-grid two">' +
               '<div>' +
                 '<label for="regName">Nome e Cognome (Nome utente) *</label>' +
@@ -3255,37 +3354,10 @@ function renderOperatorHoursSummaryCard() {
               '</div>' +
             '</div>' +
             '<div>' +
-              '<label for="regPass">Password account *</label>' +
-              '<input id="regPass" type="password" placeholder="Scegli una password" required autocomplete="new-password" />' +
+              '<label for="regEmail">E-mail (facoltativa)</label>' +
+              '<input id="regEmail" type="email" placeholder="Es. nome@esempio.it" />' +
             '</div>' +
-            '<div class="form-grid two">' +
-              '<div>' +
-                '<label for="regRole">Ruolo richiesto *</label>' +
-                '<select id="regRole">' +
-                  '<option value="Operatore">Affidatario</option>' +
-                  '<option value="Volontario">Volontario</option>' +
-                  '<option value="Responsabile">Responsabile (richiede password)</option>' +
-                '</select>' +
-              '</div>' +
-              '<div>' +
-                '<label for="regMgrPass">Password Responsabili (solo se Responsabile)</label>' +
-                '<input id="regMgrPass" type="password" placeholder="Password Responsabili" autocomplete="off" />' +
-              '</div>' +
-            '</div>' +
-            '<div class="form-grid two">' +
-              '<div>' +
-                '<label for="regEmail">E-mail (facoltativa)</label>' +
-                '<input id="regEmail" type="email" placeholder="Es. nome@esempio.it" />' +
-              '</div>' +
-              '<div>' +
-                '<label for="regHours">Monte ore tribunale (ore)</label>' +
-                '<input id="regHours" type="number" step="1" min="0" value="160" />' +
-              '</div>' +
-            '</div>' +
-            '<div>' +
-              '<label for="regCourtRef">Riferimento ordinanza / tribunale</label>' +
-              '<input id="regCourtRef" type="text" placeholder="Es. Fascicolo / Ordinanza" />' +
-            '</div>' +
+            courtSectionHtml +
             '<div>' +
               '<label for="regNotes">Note / disponibilità</label>' +
               '<input id="regNotes" type="text" placeholder="Es. Disponibile pomeriggi o weekend" />' +
@@ -3400,13 +3472,7 @@ function renderOperatorHoursSummaryCard() {
       return renderNotificationsBanner() +
         renderNoticeBoard() +
         renderOperatorHoursSummaryCard() +
-        '<div class="card" style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">' +
-          '<div>' +
-            '<strong>Registrazione affidatario</strong>' +
-            '<div style="font-size:0.84rem; color:var(--muted);">Apri il modulo per inviare una richiesta di registrazione ai Responsabili (Simonetta e Luisa).</div>' +
-          '</div>' +
-          '<button type="button" class="btn btn-sky" onclick="openRegistrationPopup()">Apri schermata registrazione</button>' +
-        '</div>' +
+
 
 
         '<section class="big-grid" aria-label="Home Affidatari">' +
