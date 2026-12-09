@@ -2911,11 +2911,13 @@ function setView(view) {
 
     function renderTopbar() {
       const approvedUsers = state.users.filter(function(u) { return u.status === "Approvato"; });
-      const unregisteredOps = state.users.filter(function(u) { return u.role === "Operatore" && u.status !== "Approvato"; });
-      const selectableUsers = approvedUsers.concat(unregisteredOps);
-      const canEnterManager = isCurrentUserManager();
-      const canEnterVolunteer = isCurrentUserVolunteer() || isCurrentUserManager();
-      const canEnterOperator = !isCurrentUserVolunteer();
+      const pendingUsers = state.users.filter(function(u) { return u.status !== "Approvato"; });
+      const selectableUsers = approvedUsers.concat(pendingUsers);
+      const isMgrUser = isCurrentUserManager();
+      const isVolUser = isCurrentUserVolunteer();
+      const canEnterManager = isMgrUser;
+      const canEnterVolunteer = isVolUser;
+      const canEnterOperator = !isMgrUser && !isVolUser;
 
       return '<header class="topbar">' +
         '<div class="brand-block">' +
@@ -2928,25 +2930,25 @@ function setView(view) {
           renderEnpaLogo() +
           '<select aria-label="Utente attivo" style="width:auto; padding:8px 10px; font-size:0.86rem; font-weight:700;" onchange="switchUser(this.value)">' +
             selectableUsers.map(function(u) {
-              const roleLabel = u.role === "Operatore" ? "Affidatario" : u.role;
+              const roleLabel = roleDisplayLabel(u.role);
               const tag = u.status === "Approvato" ? roleLabel : u.status;
               return '<option value="' + u.id + '"' + (u.id === state.currentUserId ? ' selected' : '') + '>' +
                 escapeHtml(u.name) + ' (' + escapeHtml(tag) + ')' +
               '</option>';
             }).join("") +
           '</select>' +
-          (state.view !== "home" ? '<button type="button" class="btn btn-home" style="font-weight:800;" onclick="setView(\'home\')">← Home</button>' : '') +
+          (state.view !== "home" ? '<button type="button" class="btn btn-home" style="font-weight:800;" onclick="setView(&#39;home&#39;)">← Home</button>' : '') +
         '</div>' +
       '</header>' +
 
       '<div class="zone-switcher" role="tablist" aria-label="Sezioni">' +
-        '<button type="button" class="zone-btn ' + (state.zone === "operator" ? "active-op" : "") + ' ' + (!canEnterOperator ? "locked" : "") + '" onclick="setZone(\'operator\')">' +
+        '<button type="button" class="zone-btn ' + (state.zone === "operator" ? "active-op" : "") + ' ' + (!canEnterOperator ? "locked" : "") + '" onclick="setZone(&#39;operator&#39;)">' +
           '<span>Sezione Affidatari</span>' +
         '</button>' +
-        '<button type="button" class="zone-btn ' + (state.zone === "volunteer" ? "active-vol" : "") + ' ' + (!canEnterVolunteer ? "locked" : "") + '" onclick="setZone(\'volunteer\')">' +
+        '<button type="button" class="zone-btn ' + (state.zone === "volunteer" ? "active-vol" : "") + ' ' + (!canEnterVolunteer ? "locked" : "") + '" onclick="setZone(&#39;volunteer&#39;)">' +
           '<span>Sezione Volontari</span>' +
         '</button>' +
-        '<button type="button" class="zone-btn ' + (state.zone === "manager" ? "active-mgr" : "") + ' ' + (!canEnterManager ? "locked" : "") + '" onclick="setZone(\'manager\')">' +
+        '<button type="button" class="zone-btn ' + (state.zone === "manager" ? "active-mgr" : "") + ' ' + (!canEnterManager ? "locked" : "") + '" onclick="setZone(&#39;manager&#39;)">' +
           '<span>Sezione Responsabili</span>' +
         '</button>' +
       '</div>';
@@ -5266,21 +5268,21 @@ function render() {
               '</option>';
             }).join("") +
           '</select>' +
-          (state.view !== "home" ? '<button type="button" class="btn btn-home" style="font-weight:800;" onclick="setView('home')">← Home</button>' : '') +
-        '</div>' +
-      '</header>' +
+          (state.view !== "home" ? '<button type="button" class="btn btn-home" style="font-weight:800;" onclick="setView(\\'home\\')">← Home</button>\' : \'\') +
+        \'</div>\' +
+      \'</header>\' +
 
-      '<div class="zone-switcher" role="tablist" aria-label="Sezioni">' +
-        '<button type="button" class="zone-btn ' + (state.zone === "operator" ? "active-op" : "") + ' ' + (!canEnterOperator ? "locked" : "") + '" onclick="setZone('operator')">' +
-          '<span>Sezione Affidatari</span>' +
-        '</button>' +
-        '<button type="button" class="zone-btn ' + (state.zone === "volunteer" ? "active-vol" : "") + ' ' + (!canEnterVolunteer ? "locked" : "") + '" onclick="setZone('volunteer')">' +
-          '<span>Sezione Volontari</span>' +
-        '</button>' +
-        '<button type="button" class="zone-btn ' + (state.zone === "manager" ? "active-mgr" : "") + ' ' + (!canEnterManager ? "locked" : "") + '" onclick="setZone('manager')">' +
-          '<span>Sezione Responsabili</span>' +
-        '</button>' +
-      '</div>';
+      \'<div class="zone-switcher" role="tablist" aria-label="Sezioni">' +
+        '<button type="button" class="zone-btn ' + (state.zone === "operator" ? "active-op" : "") + ' ' + (!canEnterOperator ? "locked" : "") + '" onclick="setZone(\\'operator\\')">\' +
+          \'<span>Sezione Affidatari</span>\' +
+        \'</button>\' +
+        \'<button type="button" class="zone-btn ' + (state.zone === "volunteer" ? "active-vol" : "") + ' ' + (!canEnterVolunteer ? "locked" : "") + '" onclick="setZone(\\'volunteer\\')">\' +
+          \'<span>Sezione Volontari</span>\' +
+        \'</button>\' +
+        \'<button type="button" class="zone-btn ' + (state.zone === "manager" ? "active-mgr" : "") + ' ' + (!canEnterManager ? "locked" : "") + '" onclick="setZone(\\'manager\\')">\' +
+          \'<span>Sezione Responsabili</span>\' +
+        \'</button>\' +
+      \'</div>\';
     }
 
 </script>
