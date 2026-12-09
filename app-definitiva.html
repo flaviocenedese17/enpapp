@@ -1154,11 +1154,11 @@
         if (vols.length >= 4 && !isUncovered) {
           if (isDec2026 && item.dayNum === 10) {
             out.push(
-              { id: "sv_10_1", date: "2026-12-10", timeWindow: win.label, slot: "Supporto volontario", userId: "u_vol_anna", hours: 4, status: "In attesa conferma", approvedBy: "", changeRequest: "", pendingNotify: false },
-              { id: "sv_10_2", date: "2026-12-10", timeWindow: win.label, slot: "Supporto volontario", userId: "u_vol_luca", hours: 4, status: "Confermato", approvedBy: "Simonetta", changeRequest: "", pendingNotify: false },
-              { id: "sv_10_3", date: "2026-12-10", timeWindow: win.label, slot: "Supporto volontario", userId: "u_vol_sara", hours: 4, status: "In attesa conferma", approvedBy: "", changeRequest: "", pendingNotify: false },
-              { id: "sv_10_4", date: "2026-12-10", timeWindow: win.label, slot: "Supporto volontario", userId: "u_vol_marco", hours: 4, status: "Confermato", approvedBy: "Luisa", changeRequest: "", pendingNotify: false },
-              { id: "sa_10_2", date: "2026-12-10", timeWindow: win.label, slot: "Affidato • Giro cibo & rifugi", userId: "u_giulia", hours: 4, status: "In attesa conferma", approvedBy: "", changeRequest: "", pendingNotify: false }
+              { id: "sv_10_1", date: "2026-12-10", timeWindow: win.label, slot: "Supporto volontario", userId: "u_vol_martina", hours: 4, status: "In attesa conferma", approvedBy: "", changeRequest: "", pendingNotify: false },
+              { id: "sv_10_2", date: "2026-12-10", timeWindow: win.label, slot: "Supporto volontario", userId: "u_vol_martina", hours: 4, status: "Confermato", approvedBy: "Simonetta", changeRequest: "", pendingNotify: false },
+              { id: "sv_10_3", date: "2026-12-10", timeWindow: win.label, slot: "Supporto volontario", userId: "u_vol_martina", hours: 4, status: "In attesa conferma", approvedBy: "", changeRequest: "", pendingNotify: false },
+              { id: "sv_10_4", date: "2026-12-10", timeWindow: win.label, slot: "Supporto volontario", userId: "u_vol_martina", hours: 4, status: "Confermato", approvedBy: "Luisa", changeRequest: "", pendingNotify: false },
+              { id: "sa_10_2", date: "2026-12-10", timeWindow: win.label, slot: "Affidato • Giro cibo & rifugi", userId: "u_flavio", hours: 4, status: "In attesa conferma", approvedBy: "", changeRequest: "", pendingNotify: false }
             );
           } else if (item.dayNum % 4 === 1) {
             out.push(
@@ -1179,8 +1179,8 @@
     }
 
     function buildInitialShifts() {
-      const ops = ["u_flavio", "u_giulia", "u_matteo", "u_chiara", "u_paolo"];
-      const vols = ["u_vol_anna", "u_vol_luca", "u_vol_sara", "u_vol_marco"];
+      const ops = ["u_flavio", "u_flavio", "u_flavio", "u_flavio", "u_flavio"];
+      const vols = ["u_vol_martina", "u_vol_martina", "u_vol_martina", "u_vol_martina"];
       return generateMonthProjectionShifts("2026-12", ops, vols)
         .concat(generateMonthProjectionShifts("2027-01", ops, vols))
         .concat(generateMonthProjectionShifts("2027-02", ops, vols));
@@ -1231,7 +1231,7 @@
           },
           {
             id: "u_flavio",
-            password: "",
+            password: "Enpa",
             name: "Flavio",
             phone: "340 1122330",
             role: "Operatore",
@@ -1242,125 +1242,16 @@
             notes: "Disponibile turni pomeridiani e mattina del giro"
           },
           {
-            id: "u_giulia",
-            password: "",
-            name: "Giulia Verdi",
-            phone: "340 5511223",
-            role: "Operatore",
-            status: "Approvato",
-            autoApproveShifts: false,
-            courtTotalHours: 240,
-            courtRef: "Tribunale di Venezia - Fascicolo Affido 2026/118",
-            notes: "Attività rifugi e supporto cibo"
-          },
-          {
-            id: "u_matteo",
-            password: "",
-            name: "Matteo Bianchi",
-            phone: "347 8899001",
-            role: "Operatore",
-            status: "Approvato",
-            autoApproveShifts: true,
-            courtTotalHours: 180,
-            courtRef: "Tribunale di Venezia - Fascicolo Affido 2026/129",
-            notes: "Manutenzioni e chiusure"
-          },
-          {
-            id: "u_chiara",
-            password: "",
-            name: "Chiara Neri",
-            phone: "349 2233445",
-            role: "Operatore",
-            status: "Approvato",
-            autoApproveShifts: false,
-            courtTotalHours: 220,
-            courtRef: "Tribunale di Venezia - Fascicolo Affido 2026/142",
-            notes: "Cura cucce e rifugio primario"
-          },
-          {
-            id: "u_paolo",
-            password: "",
-            name: "Paolo Conti",
-            phone: "335 6677889",
-            role: "Operatore",
-            status: "Approvato",
-            autoApproveShifts: false,
-            courtTotalHours: 300,
-            courtRef: "Tribunale di Venezia - Fascicolo Affido 2026/155",
-            notes: "Smaltimento rifiuti e aree esterne"
-          },
-          {
-            id: "u_req_lorenzo",
-            password: "",
-            name: "Lorenzo Gallo (Richiesta)",
-            phone: "348 6655441",
-            email: "",
-            role: "Operatore",
-            status: "In attesa approvazione",
-            autoApproveShifts: false,
-            courtTotalHours: 160,
-            courtRef: "Tribunale di Venezia - Ordinanza 2026/210",
-            notes: "In attesa di approvazione da Simonetta / Luisa"
-          },
-          {
-            id: "u_req_affidatario",
-            name: "Nuovo Affidatario (Da registrare)",
-            phone: "349 0001122",
-            email: "",
-            role: "Operatore",
-            status: "Da registrare",
-            autoApproveShifts: false,
-            courtTotalHours: 160,
-            courtRef: "Tribunale di Venezia - Da registrare",
-            notes: "Utente affidatario non ancora registrato per testare la schermata di registrazione"
-          },
-          {
-            id: "u_vol_anna",
-            password: "",
-            name: "Anna (Volontaria)",
-            phone: "348 1122334",
+            id: "u_vol_martina",
+            password: "Enpa",
+            name: "Martina",
+            phone: "340 7788990",
             role: "Volontario",
             status: "Approvato",
             autoApproveShifts: false,
             courtTotalHours: 0,
             courtRef: "",
             notes: "Volontaria"
-          },
-          {
-            id: "u_vol_luca",
-            password: "",
-            name: "Luca (Volontario)",
-            phone: "342 9988776",
-            role: "Volontario",
-            status: "Approvato",
-            autoApproveShifts: false,
-            courtTotalHours: 0,
-            courtRef: "",
-            notes: "Volontario"
-          },
-          {
-            id: "u_vol_sara",
-            password: "",
-            name: "Sara (Volontaria)",
-            phone: "346 4455667",
-            role: "Volontario",
-            status: "Approvato",
-            autoApproveShifts: false,
-            courtTotalHours: 0,
-            courtRef: "",
-            notes: "Volontaria"
-          },
-          {
-            id: "u_vol_marco",
-            password: "",
-            name: "Marco (Volontario)",
-            phone: "345 7788990",
-            role: "Volontario",
-            status: "Approvato",
-            autoApproveShifts: false,
-            courtTotalHours: 0,
-            courtRef: "",
-            notes: "Volontario"
           }
         ],
         // Documenti riservati esclusivamente ai Responsabili (Simonetta e Luisa)
@@ -2968,8 +2859,13 @@ function setView(view) {
         const cleanN = String(u.name || "").replace(/\s*\(Richiesta\)\s*$/i, "").trim().toLowerCase();
         return cleanN === uInput || String(u.id || "").toLowerCase() === uInput;
       });
+      const rInput = (document.getElementById("loginRole") ? document.getElementById("loginRole").value : "");
       if (!found) {
         alert("Utente non trovato. Se non sei ancora registrato, usa la registrazione.");
+        return;
+      }
+      if (rInput && found.role !== rInput) {
+        alert("Il ruolo selezionato non corrisponde all'account inserito.");
         return;
       }
       if (found.role === "Responsabile") {
@@ -3027,6 +2923,14 @@ function setView(view) {
         '<h2 class="card-title" style="margin-bottom:8px;">Accedi o registrati</h2>' +
         '<p style="font-size:0.9rem; color:var(--muted); margin:0 0 14px;">Inserisci nome utente e password oppure apri la registrazione.</p>' +
         '<form class="form-grid" style="max-width:420px; margin:0 auto; text-align:left;" onsubmit="handleLoginSubmit(event)">' +
+          '<div>' +
+            '<label for="loginRole">Ruolo *</label>' +
+            '<select id="loginRole">' +
+              '<option value="Operatore">Affidatario</option>' +
+              '<option value="Volontario">Volontario</option>' +
+              '<option value="Responsabile">Responsabile</option>' +
+            '</select>' +
+          '</div>' +
           '<div>' +
             '<label for="loginUsername">Nome utente *</label>' +
             '<input id="loginUsername" type="text" placeholder="Nome utente" required autocomplete="username" />' +
